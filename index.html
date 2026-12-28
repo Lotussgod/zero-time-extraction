@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>遗迹撤离 · 多维肉鸽搜打撤 · M17</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="error-banner" class="hidden">
+    <span id="error-banner-text"></span>
+    <button id="error-banner-close" type="button">关闭</button>
+  </div>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud" class="pure-superhot-hud">
+    <div id="sh-raid-hud" class="sh-raid-hud">
+      <div class="sh-raid-top">
+        <span id="sh-phase-tag" class="sh-phase-tag">面 · PLANE</span>
+        <span id="sh-clock-val" class="sh-clock-val">03:00</span>
+        <span id="sh-time-pill" class="sh-time-pill is-frozen">⏸ FROZEN · 静止读弹</span>
+      </div>
+      <div class="sh-time-track"><div id="sh-time-fill" class="sh-time-fill"></div></div>
+      <div id="collapse-nodes" class="collapse-nodes" aria-label="维度坍缩节点">
+        <div class="collapse-nodes-track"><div id="collapse-progress-fill" class="collapse-progress-fill"></div></div>
+        <span class="c-node is-active" data-cnode="0">面</span>
+        <span class="c-node" data-cnode="1">折</span>
+        <span class="c-node" data-cnode="2">线</span>
+        <span class="c-node" data-cnode="3">点</span>
+        <span class="c-node is-zero" data-cnode="4">✕</span>
+      </div>
+    </div>
+
+    <div class="hud-left">
+      <div id="m14-bounty-hud" class="m14-bounty-hud">
+        <span id="m14-stage-text" class="m14-stage-chip">STAGE 1 · 敌血 1.00x</span>
+        <span id="m14-bounty-text" class="m14-bounty-text">悬赏加载中...</span>
+      </div>
+      <div id="m18-objective-hud" class="m18-objective-hud">
+        <span id="m18-obj-tag" class="m18-obj-tag">撤离指引</span>
+        <span id="m18-obj-text" class="m18-obj-text">第 2 波降落撤离/下潜信标</span>
+      </div>
+      <div class="hud-left-chips">
+        <span id="m15-redcap-badge" class="m15-redcap-badge">红装 0/2</span>
+        <button id="m15-alchemy-btn" type="button" class="m15-alchemy-btn hidden">战地炼金[Tab]</button>
+        <div id="glass-hud-badge" class="glass-hud-badge hidden">玻璃刀 ×1</div>
+        <div id="hud-stack-badges" class="hud-stack-badges hidden"></div>
+      </div>
+      <div id="contract-hud" class="contract-hud hidden">
+        <div class="contract-hud-top">
+          <span id="contract-tag" class="contract-tag">速杀契约</span>
+          <span id="contract-prog" class="contract-prog">0/8 · 24s</span>
+        </div>
+        <div id="contract-title" class="contract-title">限时歼灭</div>
+        <div class="contract-bar-bg"><div id="contract-fill"></div></div>
+      </div>
+      <div id="protocol-hud" class="protocol-hud hidden">
+        <span class="protocol-hud-tag">深潜协议</span>
+        <span id="protocol-hud-text"></span>
+      </div>
+      <div id="synergy-hud" class="synergy-hud hidden">
+        <span class="synergy-hud-tag">构筑连携</span>
+        <span id="synergy-hud-text"></span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-dock">
+      <div id="law-cores-hud" class="law-cores-hud" aria-label="法则核心"></div>
+      <div class="hp-panel dock-hp-panel">
+        <div class="dock-bars">
+          <div class="shield-header">
+            <span class="label shield-label">SHIELD</span>
+            <span id="shield-text">0 / 0</span>
+          </div>
+          <div class="shield-bar-bg"><div id="shield-fill"></div></div>
+          <div class="hp-header">
+            <span class="label hp-label">HP <span id="hp-notch-tag" class="hp-notch-tag">20格 · 20s黑区</span></span>
+            <span id="hp-text">100 / 100</span>
+          </div>
+          <div class="hp-bar-bg"><div id="hp-fill"></div><div class="hp-notches" aria-hidden="true"></div></div>
+          <div id="hero-passive-hud" class="hero-passive-hud">枪兵 · 暴击率 10% (200%伤)</div>
+        </div>
+        <div class="dock-actions">
+          <div id="tactical-hud" class="tactical-hud is-ready">
+            <div class="tactical-hud-top">
+              <span class="tactical-key">R</span>
+              <span id="tactical-hud-name">EMP 脉冲</span>
+              <span id="tactical-hud-status">就绪</span>
+            </div>
+            <div class="tactical-bar-bg"><div id="tactical-hud-fill"></div></div>
+          </div>
+          <div id="m15-belt-hud" class="m15-belt-hud dock-stim-hud">
+            <button id="belt-slot-0" type="button" class="belt-slot is-filled tier-white">[4] 应急针 ×1</button>
+            <div id="m15-buff-bar" class="m15-buff-bar hidden"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div id="dim-hud" class="dim-hud dim-3d is-locked">
+        <div class="dim-hud-top">
+          <span id="dim-hud-state" class="dim-hud-state">3D 俯视</span>
+          <span class="dim-hud-chain">滚轮切维 · 2D&gt;3D&gt;1D</span>
+        </div>
+        <div class="dim-hud-pills">
+          <kbd id="dim-key-3d" class="dim-pill is-active" title="点击或按 1 / 滚轮回归 3D 俯视并停止主动全图坍缩"><b>1</b>3D俯视</kbd>
+          <kbd id="dim-key-25d" class="dim-pill" title="点击或按 2 / 滚轮进入 2D 横版并立即触发全图 2D 维度坍缩"><b>2</b>2D横版</kbd>
+          <kbd id="dim-key-1d" class="dim-pill is-locked" title="点击或按 3 / X / 中键展开 1D 斗牛并立即触发全图 1D 极坍缩"><b>3</b><span id="dim-lock-1d">1D斗牛</span></kbd>
+        </div>
+        <div id="dim-hud-counter" class="dim-hud-counter">滚轮切 3D⇄2D · 满维压 X 展开 1D</div>
+        <div class="dim-bar-bg"><div id="dim-cd-fill"></div></div>
+        <div id="dim-ult-row" class="dim-ult-row">
+          <span class="dim-ult-key">X</span>
+          <span id="dim-ult-text">降维锁死 · 待维压满/裂隙</span>
+        </div>
+        <div class="dim-ult-bg"><div id="dim-ult-fill"></div></div>
+        <div class="m14-mom-row"><span id="m14-mom-text">维压 0/100</span></div>
+        <div class="m14-mom-bg"><div id="m14-mom-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="ftue-banner" class="ftue-banner hidden" aria-live="polite">
+      <span id="ftue-step-tag" class="ftue-step-tag">1 / 4</span>
+      <span id="ftue-text" class="ftue-text">松手停止 = 冻结时间 · 移动 WASD 恢复流速</span>
+      <button id="ftue-skip-btn" type="button" class="ftue-skip-btn">跳过引导</button>
+    </div>
+
+    <div id="ieg-review-dock" class="ieg-review-dock">
+      <button id="ieg-review-toggle" type="button" class="ieg-review-toggle" title="面向面试官的 60 秒快速验收工具（不挡战斗）">IEG 评审工具 ▸</button>
+      <div class="ieg-review-body">
+        <div class="ieg-review-sub">一键直达核心机制验收</div>
+        <button type="button" class="ieg-act-btn is-hot" data-ieg-act="boss">⚔ 召唤全维拆招 Boss</button>
+        <button type="button" class="ieg-act-btn" data-ieg-act="collapse">🌀 推进坍缩阶段 (面→线→点)</button>
+        <button type="button" class="ieg-act-btn" data-ieg-act="cores">★ 解锁全部 3 槽法则核心</button>
+        <button type="button" class="ieg-act-btn" data-ieg-act="redchest">🟥 生成黑区猩红箱 (×2.6)</button>
+        <button type="button" class="ieg-act-btn" data-ieg-act="beacon">🚀 立即空降/拉近撤离信标</button>
+        <button type="button" class="ieg-act-btn" data-ieg-act="cash">💰 金库 +¥100,000 &amp; 全涂装</button>
+        <button type="button" class="ieg-act-btn is-brief" data-ieg-act="brief">📋 打开策划设计复盘</button>
+        <div id="ieg-live-metrics" class="ieg-live-metrics">黑区 0% · 切维 0次 · 连斩 0</div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stat-chip">
+        <span class="label">WAVE <span id="hud-diff-badge" class="hud-diff-badge diff-normal">普通</span></span>
+        <span id="wave-val" class="val">1</span>
+      </div>
+      <div class="stat-chip stat-chip-kills">
+        <span class="label">KILLS</span>
+        <span id="kills-val" class="val">0</span>
+      </div>
+      <button id="hud-audio-btn" type="button" class="audio-hud-btn" title="音量与静音设置 [M 静音音乐]" aria-label="音量设置">
+        <span class="audio-ico" aria-hidden="true">🔊</span>
+        <span class="audio-lbl">音控</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="combo-hud" class="combo-hud hidden">
+    <div class="combo-top">
+      <span id="combo-count" class="combo-count">×5</span>
+      <span id="combo-tier" class="combo-tier">热机 +4%速</span>
+    </div>
+    <div class="combo-bar-bg"><div id="combo-fill"></div></div>
+  </div>
+
+  <div id="load-hud">
+    <div id="m14-safebox-hud" class="m14-safebox-hud">安全箱: 空</div>
+    <div id="m14-raidcash-hud" class="m14-raidcash-hud">待撤现金 ¥0</div>
+    <div class="value-row"><span class="label">带出估值</span><span id="pack-value-text">¥0</span></div>
+    <div id="clutch-mult-chip" class="clutch-mult-chip">安全撤离 ×1.0</div>
+    <div class="load-row"><span class="label">物资包负重</span><span id="load-text">0 / 8</span></div>
+    <div class="load-bar-bg"><div id="load-fill"></div></div>
+    <div class="jewel-row">
+      <span id="jewel-slot-0" class="jewel-slot">空</span>
+      <span id="jewel-slot-1" class="jewel-slot">空</span>
+    </div>
+  </div>
+
+  <div id="inventory-overlay" class="hidden">
+    <div class="inv-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">FIELD PACK</span>战术背包</h2>
+        <div class="inv-tabs">
+          <button id="inv-tab-bag" type="button" class="inv-tab is-active">背包整备</button>
+          <button id="inv-tab-alchemy" type="button" class="inv-tab">战地炼金 (S4+)</button>
+        </div>
+        <div class="inv-head-meta">
+          <button id="inv-autostack-btn" type="button" class="inv-autostack-btn is-on" title="靠近地面已持有的同类可叠加装备时自动磁吸叠加，零占用背包容量">⚡ 自动叠拾同类：开</button>
+          <span id="inv-load">负重 0 / 8</span>
+          <span id="inv-value">带出估值 ¥0</span>
+        </div>
+      </div>
+      <div id="inv-bag-panel" class="inv-cols">
+        <div class="inv-col inv-col-gear">
+          <h3 id="inv-combat-title">战备模组槽 0 / 5（不占负重 · 分阶专属）</h3>
+          <div id="inv-slot-caps" class="slot-caps-bar"></div>
+          <div id="inv-combat"></div>
+          <h3 id="inv-trinket-title">紫首饰槽 0 / 2（负重 0 · 生效战力/扩容）</h3>
+          <div id="inv-trinkets"></div>
+          <h3 id="inv-pack-title">撤离物资包（仅带出变卖/备用 · 不提供战力）</h3>
+          <div id="inv-pack"></div>
+        </div>
+        <div class="inv-col inv-col-stats">
+          <h3>流派指引与实时属性</h3>
+          <div id="inv-build-guide" class="inv-build-guide"></div>
+          <div id="inv-stats"></div>
+        </div>
+      </div>
+      <div id="inv-alchemy-panel" class="inv-alchemy-panel hidden">
+        <div id="inv-alchemy-status" class="alchemy-tab-status">第 4 关自动解锁无限背包、批量熔铸与双倍赌炉</div>
+        <div id="inv-alchemy-grid" class="alchemy-grid"></div>
+      </div>
+      <div id="inv-notice" class="hidden"></div>
+      <div class="inv-foot"><kbd>Tab</kbd> <kbd>B</kbd> <kbd>Esc</kbd> 关闭背包</div>
+    </div>
+  </div>
+
+  <div id="wanted-banner" class="hidden">⚠ 红光通缉激活 · AI 掠夺者正在围剿撤离信标 ⚠</div>
+
+  <div id="m17-overtime-hud" class="m17-overtime-hud hidden">
+    <span class="overtime-tag">猩红尸潮掀桌局</span>
+    <span id="m17-overtime-timer" class="overtime-timer">30.0s</span>
+    <span class="overtime-sub">撑过保本 ×1.0 · 战死全清零含保险</span>
+  </div>
+
+  <div id="boss-bar" class="hidden">
+    <div id="boss-single-wrap">
+      <div class="boss-bar-head">
+        <span class="boss-tag">BOSS</span>
+        <span id="boss-name">扇区守卫</span>
+        <span id="boss-hp-text">0 / 0</span>
+      </div>
+      <div class="boss-shield-bg"><div id="boss-shield-fill"></div></div>
+      <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
+    </div>
+    <div id="boss-twin-wrap" class="boss-twin-wrap hidden">
+      <div class="boss-twin-row is-crimson">
+        <span id="boss-twin-c-name" class="boss-twin-name">猩红斩刃</span>
+        <div class="boss-twin-bar-bg"><div id="boss-twin-c-fill" class="boss-twin-fill-c"></div></div>
+        <span id="boss-twin-c-tag" class="boss-twin-tag">快刀态</span>
+      </div>
+      <div class="boss-twin-row is-silver">
+        <span id="boss-twin-s-name" class="boss-twin-name">暗银裁决</span>
+        <div class="boss-twin-bar-bg"><div id="boss-twin-s-fill" class="boss-twin-fill-s"></div></div>
+        <span id="boss-twin-s-tag" class="boss-twin-tag">慢刀态</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="event-banner" class="hidden">
+    <span id="event-tag" class="event-tag">EVENT</span>
+    <span id="event-text" class="event-text"></span>
+    <div class="event-bar-bg"><div id="event-bar-fill"></div></div>
+  </div>
+
+  <div id="controls-hint"><kbd>WASD</kbd> 移动 <i>·</i> <kbd>滚轮</kbd> 3D⇄2D <i>·</i> <kbd>Space</kbd> 跃/砸/擦 <i>·</i> <kbd>长按E</kbd> 扫掠拾取 <i>·</i> <kbd>4</kbd> 应急针 <i>·</i> <kbd>Tab</kbd> 包/炼金</div>
+
+  <div id="furnace-overlay" class="hidden">
+    <div class="inv-card m3-card furnace-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">PLASMA REACTOR</span>高能熔炉 · 5:1 有损合成</h2>
+        <div class="inv-head-meta">
+          <span id="furnace-status">已选 0 / 5</span>
+        </div>
+      </div>
+      <div class="furnace-core">
+        <div id="furnace-slots" class="furnace-slots" aria-label="熔炉能量槽">
+          <span class="furnace-slot"></span>
+          <span class="furnace-slot"></span>
+          <span class="furnace-slot"></span>
+          <span class="furnace-slot"></span>
+          <span class="furnace-slot"></span>
+        </div>
+        <div id="furnace-preview" class="furnace-preview">5 白 → 1 随机绿模组  ·  5 绿 → 1 随机红模组</div>
+      </div>
+      <div id="furnace-list" class="furnace-grid"></div>
+      <div class="m3-actions">
+        <button id="furnace-confirm" type="button" class="m3-btn primary-amber" disabled>确认熔炼</button>
+        <button id="furnace-close" type="button" class="m3-btn secondary">关闭 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="core-overlay" class="hidden">
+    <div class="inv-card m3-card core-card-modal">
+      <div class="inv-head">
+        <h2 id="core-title">自选核心（三选一）</h2>
+        <div class="inv-head-meta">
+          <span id="core-load">物资包负重 0 / 8</span>
+        </div>
+      </div>
+      <div id="core-choices" class="core-grid"></div>
+      <div id="core-notice" class="hidden"></div>
+      <div class="m3-actions">
+        <button id="core-close" type="button" class="m3-btn secondary">暂不领取 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="extract-overlay" class="hidden">
+    <div class="inv-card m3-card extract-card">
+      <div class="extract-tag">EXTRACTION COMPLETE</div>
+      <div class="inv-head">
+        <h2>成功撤离结算<span class="head-sub">信标离场 · 战利品清点完毕</span></h2>
+        <div class="inv-head-meta extract-total-box">
+          <span class="label">本次带出估值</span>
+          <span id="extract-total">¥0</span>
+        </div>
+      </div>
+      <div id="extract-breakdown" class="extract-breakdown">战备模组 ¥0 + 物资包 ¥0</div>
+      <div class="extract-cols">
+        <div class="inv-col">
+          <h3>战备模组</h3>
+          <div id="extract-combat"></div>
+        </div>
+        <div class="inv-col">
+          <h3>紫首饰</h3>
+          <div id="extract-trinkets"></div>
+        </div>
+        <div class="inv-col">
+          <h3>撤离物资包</h3>
+          <div id="extract-pack"></div>
+        </div>
+      </div>
+      <div id="extract-safebox" class="m14-settle-safebox">安全箱: 空</div>
+      <div id="extract-zeigarnik" class="m14-zeigarnik">
+        <div id="extract-zeig-text" class="m14-zeig-text">距下阶军械库仅差 ¥0</div>
+        <div class="m14-zeig-bg"><div id="extract-zeig-fill"></div></div>
+      </div>
+      <div class="extract-painting-row">
+        <div class="painting-box">
+          <canvas id="extract-painting-canvas" width="136" height="136"></canvas>
+          <span class="painting-caption">本局撕裂画作回放</span>
+        </div>
+        <div class="extract-clutch-col">
+          <div id="extract-clutch-badge" class="extract-clutch-badge">安全撤离 ×1.0</div>
+          <div id="extract-roulette-box" class="extract-roulette-box">
+            <canvas id="extract-roulette-canvas" width="112" height="112"></canvas>
+            <div class="roulette-side">
+              <div class="roulette-title">撤离命运轮盘 · 50% 翻倍 / 折半</div>
+              <div id="extract-roulette-result" class="roulette-result">可选：转动一次，立即结算收益</div>
+              <div class="roulette-btn-row">
+                <button id="extract-roulette-btn" type="button" class="m3-btn primary-amber">命运赌局 · 50% 翻倍 / 折半</button>
+                <button id="extract-overtime-btn" type="button" class="m3-btn primary-red hidden">拒绝折半 · 死守 30s 尸潮保本 ×1.0（战死清零含保险）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="m3-actions extract-actions">
+        <button id="extract-continue-btn" type="button" class="m3-btn primary-cyan">继续深潜 · 下一关（清场归零 + 回 30% 血 + 满盾）</button>
+        <button id="extract-newrun-btn" type="button" class="m3-btn secondary">落袋为安 · 返回选人</button>
+        <button id="extract-quick-restart-btn" type="button" class="m3-btn primary-amber">▶ 极速再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="alchemy-overlay" class="hidden" role="dialog" aria-label="战地炼金">
+    <div class="inv-card m3-card alchemy-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">FIELD ALCHEMY · STAGE 4+</span>战地炼金 · 无限背包熔铸</h2>
+        <div class="inv-head-meta">
+          <span id="alchemy-status">无限背包已激活</span>
+        </div>
+      </div>
+      <div id="alchemy-grid" class="alchemy-grid"></div>
+      <div class="m3-actions">
+        <button id="alchemy-close" type="button" class="m3-btn secondary">关闭 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="protocol-overlay" class="hidden" role="dialog" aria-label="深潜战区异变协议">
+    <div class="inv-card m3-card protocol-modal-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">DEEP DIVE PROTOCOL · 三选一</span>选择战区异变协议</h2>
+        <div class="inv-head-meta">
+          <span class="tactical-modal-sub">高危词缀 · 叠加撤离赏金（每局最多 3 项）</span>
+        </div>
+      </div>
+      <div id="protocol-grid" class="protocol-grid"></div>
+      <div class="m3-actions">
+        <button id="protocol-cancel" type="button" class="m3-btn secondary">返回撤离结算 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameover-overlay" class="hidden">
+    <div class="go-card">
+      <div id="go-tag" class="go-tag">SIGNAL LOST</div>
+      <h1 id="go-title">行动失败</h1>
+      <div id="go-crush-note" class="go-crush-note hidden">3:00 维度坍缩归零前未能撤离 · 空间闭合至零维奇点</div>
+      <div class="go-painting-wrap">
+        <canvas id="go-painting-canvas" width="144" height="144"></canvas>
+        <span class="painting-caption">战局撕裂画作回放（点击再来一局刷新纪录）</span>
+      </div>
+      <div class="go-stats">
+        <div class="go-stat">
+          <span class="label">到达波次</span>
+          <span id="go-wave" class="val">1</span>
+        </div>
+        <div class="go-stat">
+          <span class="label">击杀数量</span>
+          <span id="go-kills" class="val">0</span>
+        </div>
+        <div class="go-stat">
+          <span class="label">存活时间</span>
+          <span id="go-time" class="val">00:00</span>
+        </div>
+      </div>
+      <div id="go-safebox" class="m14-settle-safebox">安全箱: 空</div>
+      <div id="go-zeigarnik" class="m14-zeigarnik">
+        <div id="go-zeig-text" class="m14-zeig-text">距下阶军械库仅差 ¥0</div>
+        <div class="m14-zeig-bg"><div id="go-zeig-fill"></div></div>
+      </div>
+      <div id="go-insurance" class="go-insurance"></div>
+      <div class="go-actions">
+        <button id="go-quick-restart-btn" type="button" class="m3-btn primary-amber go-quick-btn">▶ 极速再来一局</button>
+        <button id="restart-btn" type="button">返回选人 [R]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lobby-overlay" class="hidden">
+    <canvas id="lobby-bg-canvas" aria-hidden="true"></canvas>
+    <div class="lobby-shell">
+      <header class="lobby-topbar">
+        <div class="lobby-brand">
+          <span class="lobby-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="34" height="34"><polygon points="20,2 37,11 37,29 20,38 3,29 3,11" fill="#162032" stroke="#070a12" stroke-width="2"/><polygon points="20,7 32,14 32,26 20,33 8,26 8,14" fill="none" stroke="#c49238" stroke-width="2"/><polygon points="20,12 27,24 13,24" fill="#ffae34" stroke="#070a12" stroke-width="1.5"/></svg>
+          </span>
+          <div>
+            <div class="lobby-brand-tag">ZERO TIME // 干员整备 · M17</div>
+            <h1>选择干员 · 极速出击</h1>
+          </div>
+        </div>
+        <div class="lobby-top-stats">
+          <div id="lobby-career" class="lobby-career">突袭 0 · 撤离 0 · 总收益 ¥0</div>
+          <div class="lobby-cash-box">
+            <span class="label">现金余额 · CREDITS</span>
+            <span id="lobby-cash">¥3,000</span>
+          </div>
+          <button id="lobby-tactical-btn" type="button" class="lobby-btn btn-tactical">战术: EMP 脉冲</button>
+          <button id="lobby-codex-btn" type="button" class="lobby-btn btn-codex">档案图鉴</button>
+          <button id="lobby-audio-btn" type="button" class="lobby-btn btn-audio" title="独立调节 BGM 与音效音量">🔊 音控</button>
+          <button id="lobby-reset-btn" type="button" class="lobby-btn btn-reset">重置存档</button>
+        </div>
+      </header>
+
+      <div id="lobby-claim-banner" class="lobby-claim-banner hidden">
+        <span id="lobby-claim-text"></span>
+        <button id="lobby-claim-close" type="button" class="lobby-btn btn-neutral">知道了</button>
+      </div>
+
+      <div id="lobby-notice" class="lobby-notice hidden"></div>
+
+      <section id="lobby-heroes" class="lobby-heroes-bar" aria-label="英雄选择"></section>
+
+      <section id="lobby-power-bar" class="lobby-power-bar" aria-label="实时战力与军械库声望">
+        <div class="power-metrics">
+          <div class="power-cell"><span class="label">预估 DPS</span><strong id="lobby-dps-val">0</strong><em id="lobby-dps-delta"></em></div>
+          <div class="power-cell"><span class="label">暴击期望</span><strong id="lobby-crit-val">1.00x</strong><em id="lobby-crit-delta"></em></div>
+          <div class="power-cell"><span class="label">有效 EHP</span><strong id="lobby-ehp-val">100</strong><em id="lobby-ehp-delta"></em></div>
+          <div class="power-cell"><span class="label">移速</span><strong id="lobby-spd-val">280</strong><em id="lobby-spd-delta"></em></div>
+        </div>
+        <div class="power-meta-tools">
+          <span id="lobby-prestige-badge" class="prestige-badge">声望 Lv0 · 0/5</span>
+          <select id="lobby-starter-white" class="starter-white-select hidden" title="声望 Lv2 解锁：开局免费白装"></select>
+          <button id="lobby-preload-stim-btn" type="button" class="lobby-btn btn-preload-stim">预装应急针 (+1 · ¥800)</button>
+        </div>
+      </section>
+
+      <div class="lobby-body">
+        <section class="lobby-panel lobby-panel-left">
+          <div class="lobby-panel-head">
+            <h2><span class="head-kicker">LOADOUT</span>出战配置</h2>
+            <span id="lobby-loadout-meta" class="lobby-panel-meta">模组 0/5 · 首饰 0/2</span>
+          </div>
+          <div class="lobby-scroll">
+            <h3 class="lobby-sec-title">战备模组槽（1 红核 · 2 绿战术 · 2 白基础）</h3>
+            <div id="lobby-slot-caps" class="slot-caps-bar"></div>
+            <div id="lobby-loadout-mods" class="lobby-card-list"></div>
+            <h3 class="lobby-sec-title">紫首饰槽（最多 2 格 · 扩容 / 战力）</h3>
+            <div id="lobby-loadout-trinkets" class="lobby-card-list"></div>
+          </div>
+          <div class="lobby-launch-bar">
+            <div class="lobby-launch-metrics">
+              <div class="lobby-metric">
+                <span class="label">总保费</span>
+                <span id="lobby-premium-val" class="val-gold">¥0</span>
+              </div>
+              <div class="lobby-metric lobby-metric-shield">
+                <span class="label">进场护盾</span>
+                <span class="shield-crystal" aria-hidden="true"></span>
+                <span id="lobby-shield-val" class="val-cyan">0</span>
+              </div>
+              <button id="lobby-insure-all-btn" type="button" class="lobby-btn btn-insure-all">一键全保</button>
+            </div>
+            <div id="lobby-seed-bar" class="lobby-seed-bar">
+              <div class="seed-mode-pills">
+                <button type="button" class="seed-mode-btn is-active" data-seed-mode="free">自由突袭</button>
+                <button type="button" class="seed-mode-btn" data-seed-mode="daily">📅 每日同种子</button>
+              </div>
+              <span id="lobby-daily-meta" class="lobby-daily-meta">生涯最高单局 ¥0</span>
+            </div>
+            <div id="lobby-stake-bar" class="lobby-stake-bar">
+              <div class="stake-bar-head">
+                <span class="lobby-theme-lbl">入场风险协议（带入押注）</span>
+                <span id="lobby-vault-cash" class="lobby-vault-cash">金库 ¥20,000</span>
+              </div>
+              <div id="lobby-stake-pills" class="stake-pills-grid"></div>
+            </div>
+            <div class="lobby-theme-row">
+              <span class="lobby-theme-lbl">暗渊撕裂涂装</span>
+              <div id="lobby-theme-swatches" class="lobby-theme-swatches"></div>
+            </div>
+            <div id="lobby-difficulty" class="lobby-diff-bar" role="radiogroup" aria-label="突袭难度"></div>
+            <div class="cta-glow">
+              <button id="lobby-start-btn" type="button" class="lobby-start-btn">开始突袭（空手跑刀）</button>
+            </div>
+            <div class="lobby-portfolio-row">
+              <button id="lobby-ftue-btn" type="button" class="lobby-pf-btn is-guide">🎯 45s 高光演示引导</button>
+              <button id="lobby-brief-btn" type="button" class="lobby-pf-btn is-brief">📋 策划设计复盘 &amp; 遥测</button>
+            </div>
+            <button id="lobby-s3-trial-btn" type="button" class="lobby-btn btn-s3-trial" title="直达第3关配发过渡装备并立刻召唤双子审判官Boss，方便快速试炼Boss与切维机制">⚔ 直达 S3 双子 Boss 试炼</button>
+            <button id="lobby-armory-toggle-btn" type="button" class="lobby-btn btn-armory-toggle hidden">展开军械库</button>
+          </div>
+        </section>
+
+        <section class="lobby-panel lobby-panel-right">
+          <div class="lobby-panel-head">
+            <h2><span class="head-kicker">VAULT</span>私人仓库</h2>
+            <span id="lobby-stash-meta" class="lobby-panel-meta">模组 0 · 首饰 0</span>
+          </div>
+          <div class="lobby-scroll">
+            <h3 class="lobby-sec-title">战斗模组仓库（红装支持洗练词条 / 同名超频）</h3>
+            <div id="lobby-stash-mods" class="lobby-card-list"></div>
+            <h3 class="lobby-sec-title">紫首饰仓库</h3>
+            <div id="lobby-stash-trinkets" class="lobby-card-list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="tactical-overlay" class="hidden" role="dialog" aria-label="战术主动装置选配">
+    <div class="inv-card m3-card tactical-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">TACTICAL MODULE · KEY [R]</span>战术主动装置选配</h2>
+        <div class="inv-head-meta">
+          <span class="tactical-modal-sub">零永久膨胀 · 局内击杀减 CD</span>
+        </div>
+      </div>
+      <div id="tactical-grid" class="tactical-grid"></div>
+      <div class="m3-actions">
+        <button id="tactical-close" type="button" class="m3-btn secondary">完成并返回 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="codex-overlay" class="hidden" role="dialog" aria-label="战区档案与图鉴">
+    <div class="inv-card m3-card codex-modal-card">
+      <div class="inv-head">
+        <h2><span class="head-kicker">RELIC CODEX · FIELD ARCHIVE</span>战区档案 · 图鉴与连携</h2>
+        <div id="codex-tabs" class="codex-tabs">
+          <button type="button" class="codex-tab is-active" data-tab="synergy">连携 &amp; 协议</button>
+          <button type="button" class="codex-tab" data-tab="items">装备图鉴</button>
+          <button type="button" class="codex-tab" data-tab="belt">M17新装备(17)</button>
+          <button type="button" class="codex-tab" data-tab="career">生涯战报</button>
+        </div>
+      </div>
+      <div id="codex-body" class="codex-body"></div>
+      <div class="m3-actions">
+        <button id="codex-close" type="button" class="m3-btn secondary">关闭档案 [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="title-splash" role="dialog" aria-label="遗迹撤离 开场">
+    <div class="splash-bg" aria-hidden="true">
+      <span class="splash-shard s1"></span>
+      <span class="splash-shard s2"></span>
+      <span class="splash-shard s3"></span>
+      <span class="splash-hazard"></span>
+    </div>
+    <div class="splash-inner">
+      <div class="splash-kicker">CONTAINMENT ZONE · SEC-C3 · 异星遗迹收容战区</div>
+      <h1 class="splash-title">
+        <span class="splash-title-cn">遗迹撤离</span>
+        <span class="splash-title-en">ZERO TIME <b>//</b> EXTRACTION</span>
+      </h1>
+      <p class="splash-sub">你动，时间才动 · 3 分钟维度坍缩（面 → 线 → 点），随机轴向碾压，归零未撤离直接压碎！</p>
+      <div class="splash-tags"><span>移动控时</span><i></i><span>面→线→点坍缩</span><i></i><span>三维搜打撤</span></div>
+      <div class="splash-heroes">
+        <div class="splash-hero" data-hero="archer">
+          <div class="splash-emblem"><svg viewBox="0 0 48 48" width="44" height="44"><path d="M15 5 Q40 24 15 43" fill="none" stroke="#070a12" stroke-width="7" stroke-linecap="square"/><path d="M15 5 Q40 24 15 43" fill="none" stroke="#4ef2ff" stroke-width="3.5" stroke-linecap="square"/><path d="M19 15 Q29 24 19 33" fill="none" stroke="#177b96" stroke-width="2"/><line x1="15" y1="6" x2="15" y2="42" stroke="#d9fcff" stroke-width="1.5"/><polygon points="5,22.5 34,22.5 34,19 44,24 34,29 34,25.5 5,25.5" fill="#d9fcff" stroke="#070a12" stroke-width="1.5"/></svg></div>
+          <b>弓箭手</b><small>ARCHER</small>
+        </div>
+        <div class="splash-hero" data-hero="rifleman">
+          <div class="splash-emblem"><svg viewBox="0 0 48 48" width="44" height="44"><polygon points="3,27 9,21 30,21 30,19 45,19 45,24 31,24 31,27 23,27 20,34 14,34 16,28 10,28 6,32 3,32" fill="#ffe46b" stroke="#070a12" stroke-width="2" stroke-linejoin="miter"/><polygon points="9,26 31,26 31,27 23,27 20,34 14,34 16,28 10,28" fill="#9e7b18"/><rect x="15" y="14" width="12" height="4" fill="#364860" stroke="#070a12" stroke-width="1.5"/><rect x="25" y="15" width="3" height="2" fill="#4ef2ff"/></svg></div>
+          <b>枪兵</b><small>RIFLEMAN</small>
+        </div>
+        <div class="splash-hero" data-hero="commando">
+          <div class="splash-emblem"><svg viewBox="0 0 48 48" width="44" height="44"><polygon points="3,25 11,19 42,19 42,26 26,26 24,30 28,36 21,36 17,28 11,28 5,33 3,33" fill="#ff9a3d" stroke="#070a12" stroke-width="2" stroke-linejoin="miter"/><polygon points="11,24 42,24 42,26 26,26 24,30 28,36 21,36 17,28 11,28" fill="#8e3d14"/><rect x="27" y="27" width="9" height="5" fill="#2f343f" stroke="#070a12" stroke-width="1.5"/><rect x="31" y="11" width="5" height="8" fill="#ffb84d" stroke="#070a12" stroke-width="1.5"/><rect x="38" y="11" width="5" height="8" fill="#ffb84d" stroke="#070a12" stroke-width="1.5"/></svg></div>
+          <b>敢死队</b><small>COMMANDO</small>
+        </div>
+        <div class="splash-hero" data-hero="sentry">
+          <div class="splash-emblem"><svg viewBox="0 0 48 48" width="44" height="44"><polygon points="24,4 42,24 24,44 6,24" fill="#161224" stroke="#070a12" stroke-width="2.5"/><polygon points="24,8 37,24 24,40 11,24" fill="#ffd24a" stroke="#070a12" stroke-width="1.6"/><polygon points="24,14 31,24 24,34 17,24" fill="#161224" stroke="#070a12" stroke-width="1.2"/><circle cx="24" cy="24" r="3.6" fill="#ffd24a"/></svg></div>
+          <b>哨兵·虚无</b><small>SENTRY</small>
+        </div>
+      </div>
+      <div class="cta-glow splash-cta-wrap">
+        <button id="title-splash-btn" type="button" class="splash-cta">进入战区<span class="splash-cta-arrow">▶</span></button>
+      </div>
+      <div class="splash-hint">按 <kbd>ENTER</kbd> 或 <kbd>SPACE</kbd> 进入</div>
+    </div>
+    <div class="splash-foot">BUILD M17 · OFFLINE · 纯原生 CANVAS</div>
+  </div>
+
+  <div id="audio-mixer-popover" class="audio-mixer-popover hidden" role="dialog" aria-label="音控面板">
+    <div class="audio-mixer-head">
+      <span class="audio-mixer-title">AUDIO MIXER · 音控面板</span>
+      <button id="audio-mixer-close" type="button" class="audio-mixer-x" aria-label="关闭">×</button>
+    </div>
+    <div class="audio-mixer-row">
+      <button id="audio-bgm-mute" type="button" class="audio-toggle-btn">BGM 开</button>
+      <input id="audio-bgm-vol" type="range" class="audio-slider" min="0" max="100" step="2" value="72" aria-label="BGM 音量" />
+      <span id="audio-bgm-pct" class="audio-pct">72%</span>
+    </div>
+    <div class="audio-mixer-row">
+      <button id="audio-sfx-mute" type="button" class="audio-toggle-btn">音效 开</button>
+      <input id="audio-sfx-vol" type="range" class="audio-slider is-cyan" min="0" max="100" step="2" value="85" aria-label="SFX 音量" />
+      <span id="audio-sfx-pct" class="audio-pct">85%</span>
+    </div>
+    <div class="audio-track-section">
+      <div class="audio-track-label">BGM 音源切换</div>
+      <div class="audio-track-pills">
+        <button id="audio-mode-synth" type="button" class="audio-mode-pill is-active" data-bgm-mode="synth" title="按 11 页钢琴谱 88 小节精校还原：A小调前奏 -> 史诗主副歌 -> 经典主歌 -> C小调悲怆 -> F小调终章">贝多芬病毒</button>
+        <button id="audio-mode-piano" type="button" class="audio-mode-pill" data-bgm-mode="piano" title="Wikimedia CC0 公有领域真实钢琴演奏">悲怆真琴</button>
+        <button id="audio-mode-custom" type="button" class="audio-mode-pill" data-bgm-mode="custom" title="播放导入的本地 MP3/OGG 原曲">自选原曲</button>
+      </div>
+      <div id="audio-track-status" class="audio-track-status">贝多芬病毒 · 88小节精校原谱 (180-185 BPM)</div>
+      <div class="audio-import-row">
+        <button id="audio-import-btn" type="button" class="audio-import-btn">📂 导入本地原曲 (MP3/OGG)</button>
+        <button id="audio-clear-custom-btn" type="button" class="audio-clear-btn hidden" title="清除已导入的本地原曲">清除</button>
+        <input id="audio-file-input" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" class="hidden" />
+      </div>
+    </div>
+    <div class="audio-mixer-foot">快捷键 <kbd>M</kbd> 静音音乐 · 导入曲目自动持久记住</div>
+  </div>
+
+  <div id="design-brief-overlay" class="hidden" role="dialog" aria-label="策划设计复盘与作品集说明">
+    <div class="brief-card">
+      <div class="brief-head">
+        <div>
+          <div class="brief-kicker">GAME DESIGN PORTFOLIO BRIEF · ZERO TIME // EXTRACTION</div>
+          <h2>《遗迹撤离》轻度肉鸽搜打撤 · 核心设计复盘</h2>
+        </div>
+        <button id="brief-close-btn" type="button" class="brief-close-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="brief-grid">
+        <div class="brief-block">
+          <h3>01 · 立项破局与机制乘法</h3>
+          <p>针对重度搜打撤「单局过长、门槛过高、挫败感重」的痛点，以 <strong>3 分钟极速局</strong> 为骨架，将四个核心机制咬合为涌现循环：<strong>SUPERHOT 移动控时</strong>（停顿读弹 + 音频水下低通滤波） × <strong>3D/2D/1D 主动降维触发全图坍缩</strong>（2D 折线烤红箱、1D 斗牛极压缩、回 3D 停坍缩收割） × <strong>色彩剥夺</strong>（纯白画布被战火撕裂露出暗渊） × <strong>黑区贪心经济学</strong>（-5%/s 换 ×4.0 畸变大红 + 压哨倍率）。</p>
+        </div>
+        <div class="brief-block">
+          <h3>02 · 克制做减法与真实迭代复盘</h3>
+          <ul>
+            <li><b>空间提纯</b>：地图从 3600 缩至 2160（面积 -64%），消灭跑图空窗，全图交战密度显著提升。</li>
+            <li><b>直觉化数值</b>：砍掉冗余护盾与大段文字面板，以「<b>20 格单血条 = 20 秒黑区容错时钟</b>」让玩家不看公式即可算清风险边界。</li>
+            <li><b>Bug 孵化机制</b>：实测发现枪兵静止单点触发高暴击，顺势提炼为招牌机制「<b>0.60s 静狙锁焦 ×3.2 穿透 + 击杀回能</b>」。</li>
+            <li><b>4 英雄量化平衡</b>：全员有效战力收敛至 <b>190–205</b> 同梯队，各立独立输出/生存解法（相位擦弹 / 静狙续航 / 重甲黑区免死 / 降维代价爆发）。</li>
+          </ul>
+        </div>
+        <div class="brief-block">
+          <h3>03 · 搜打撤经济闭环 &amp; 全维 Boss 拆招</h3>
+          <ul>
+            <li><b>Risk-In 局外循环</b>：裸装侦察（¥0 破产保底）→ 武装突袭（押 ¥15k，送1核心+×3.0压哨）→ 奇点豪赌（押 ¥50k，2核+1.8×黑区畸变+×4.0压哨，阵亡全损），构建「带出→沉淀→高危再投入」情绪过山车。</li>
+            <li><b>三态必解 Boss（全维解构者）</b>：扫地红浪需 <b>2D 跳躲</b>、猩红处决需 <b>1D 斗牛打断破防</b>、镜像护盾需 <b>主动切维坍缩 3× 速熔</b>，彻底证明切维不是噱头而是核心解题钥匙。</li>
+          </ul>
+        </div>
+        <div class="brief-block">
+          <h3>04 · 本地实时体验遥测（Live Telemetry）</h3>
+          <div id="brief-telemetry-grid" class="brief-telemetry-grid"></div>
+          <div class="brief-tip">💡 局内左上角可展开「<b>IEG 评审工具</b>」，60 秒内一键直达全维 Boss、面→线→点坍缩、3 核心构筑与 4 秒撕裂画作回放。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/item_defs.js"></script>
+  <script src="js/item_icons.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/m17_arsenal.js"></script>
+  <script src="js/stash.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/m3.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/boss_radar.js"></script>
+  <script src="js/shrines.js"></script>
+  <script src="js/void_core.js"></script>
+  <script src="js/lobby_bg.js"></script>
+  <script src="js/hero_showcase.js"></script>
+  <script src="js/tactical.js"></script>
+  <script src="js/contracts_pod.js"></script>
+  <script src="js/cover.js"></script>
+  <script src="js/dim_war.js"></script>
+  <script src="js/m17_visuals.js"></script>
+  <script src="js/dim_cinema.js"></script>
+  <script src="js/dim_collapse.js"></script>
+  <script src="js/law_cores.js"></script>
+  <script src="js/run_meta.js"></script>
+  <script src="js/portfolio_suite.js"></script>
+  <script src="js/m14_loop.js"></script>
+  <script src="js/m15_systems.js"></script>
+  <script src="js/protocols.js"></script>
+  <script src="js/synergy_combo.js"></script>
+  <script src="js/codex.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/juice_vfx.js"></script>
+  <script src="js/meta_ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
