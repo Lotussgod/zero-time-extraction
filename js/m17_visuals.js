@@ -39,25 +39,25 @@
     return _halftonePat;
   }
 
-  // 2D 暗夜赛博都市底层天幕（隐藏在纯白建筑幕墙之下，被 2D 枪火与击杀撕开露出！）
+  // 2D 金缮暗渊都市底层天幕（隐藏在纯白巨构幕墙之下，被 2D 枪火与击杀撕开露出！）
   function drawDarkCyberBackdrop(ctx, camX, viewW, viewH, alpha, clock) {
     var horizonY = viewH * 0.56;
     var px = (camX || 0) * 0.18;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 1. 深靛夜幕与冷暗蓝地平
-    ctx.fillStyle = '#0d1424';
+    // 1. 曜石深空夜幕与冷暗蓝地平
+    ctx.fillStyle = '#090d19';
     ctx.fillRect(0, 0, viewW, horizonY);
-    ctx.fillStyle = '#111a2d';
+    ctx.fillStyle = '#0d1323';
     ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
 
-    // 2. 暗夜霓虹斜切探照光柱（青/洋红双色）
-    var beamStep = 320;
+    // 2. 金缮斜切能量光束（熔金 / 猩红双色）
+    var beamStep = 310;
     var bx0 = -(((px * 0.55) % beamStep) + beamStep) % beamStep;
     for (var bx = bx0 - beamStep; bx < viewW + beamStep; bx += beamStep) {
       var bIdx = Math.abs(Math.floor((bx + px * 0.55) / beamStep));
-      ctx.fillStyle = (bIdx % 2 === 0) ? 'rgba(56, 189, 248, 0.13)' : 'rgba(244, 63, 94, 0.11)';
+      ctx.fillStyle = (bIdx % 2 === 0) ? 'rgba(245, 194, 66, 0.12)' : 'rgba(225, 29, 72, 0.12)';
       ctx.beginPath();
       ctx.moveTo(bx, 0); ctx.lineTo(bx + 92, 0);
       ctx.lineTo(bx - 64, horizonY); ctx.lineTo(bx - 126, horizonY);
@@ -65,16 +65,16 @@
       ctx.fill();
     }
 
-    // 3. 暗黑霓虹摩天楼群 + 发光窗格矩阵
-    var step = 190;
+    // 3. 曜石金缮摩天巨塔群 + 金箔裂缝 + 发光窗格
+    var step = 186;
     var sx0 = -((px % step) + step) % step;
     for (var x = sx0 - step; x < viewW + step; x += step) {
       var idx = Math.abs(Math.floor((x + px) / step));
-      var bh = 74 + (idx % 4) * 38;
-      var bw = 54 + (idx % 3) * 18;
-      ctx.fillStyle = '#162034';
-      ctx.strokeStyle = (idx % 2 === 0) ? 'rgba(56, 189, 248, 0.55)' : 'rgba(251, 191, 36, 0.45)';
-      ctx.lineWidth = 1.6;
+      var bh = 82 + (idx % 4) * 40;
+      var bw = 56 + (idx % 3) * 18;
+      ctx.fillStyle = '#131b2e';
+      ctx.strokeStyle = (idx % 2 === 0) ? 'rgba(245, 194, 66, 0.65)' : 'rgba(56, 189, 248, 0.52)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(x, horizonY);
       ctx.lineTo(x, horizonY - bh);
@@ -85,77 +85,112 @@
       ctx.fill();
       ctx.stroke();
 
-      // 发光霓虹窗格
-      ctx.fillStyle = (idx % 3 === 0) ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.48)';
+      // 金箔纵横裂纹与窗格矩阵
+      ctx.fillStyle = (idx % 3 === 0) ? 'rgba(245, 194, 66, 0.62)' : 'rgba(56, 189, 248, 0.48)';
       for (var wy = horizonY - bh + 18; wy < horizonY - 12; wy += 16) {
-        ctx.fillRect(x + 11, wy, bw - 24, 3.5);
+        ctx.fillRect(x + 11, wy, bw - 24, 3.2);
       }
-      ctx.fillStyle = (idx % 3 === 0) ? '#ff2a4b' : '#38bdf8';
+      ctx.fillStyle = (idx % 3 === 0) ? '#ff2a4b' : '#f5c242';
       ctx.fillRect(x + 3, horizonY - bh + 3, 3.5, bh - 12);
     }
 
-    // 4. 复古美漫网点叠加
+    // 4. 美漫网点叠加
     var pat = getHalftonePattern(ctx);
     if (pat) {
       ctx.fillStyle = pat;
       ctx.fillRect(0, 0, viewW, horizonY);
     }
 
-    // 5. 荧光青暗夜地平线
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(0, horizonY - 1.5, viewW, 2.5);
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
-    ctx.fillRect(0, horizonY + 1.5, viewW, 1.5);
+    // 5. 熔金 + 猩红暗夜地平线
+    ctx.fillStyle = '#f5c242';
+    ctx.fillRect(0, horizonY - 1.5, viewW, 2.4);
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.72)';
+    ctx.fillRect(0, horizonY + 1.5, viewW, 1.6);
     ctx.restore();
   }
 
-  // SUPERHOT 极简纯白赛博建筑 2D 横版天幕（洁白建筑表层 + 被枪火与击杀撕开露出暗夜赛博都市天窗！）
+  // A+B：纯白巨构三层真视差天幕 × 潮酷漫感网点（远景雾塔 + 中景立体白玉巨构 + 45°天窗光柱 + 地面倒影 + 撕裂露金缮暗渊！）
   function drawSpiderVerseBackdrop(ctx, camX, viewW, viewH, alpha, clock) {
     var horizonY = viewH * 0.56;
-    var px = (camX || 0) * 0.18;
+    var pxFar = (camX || 0) * 0.10;
+    var pxMid = (camX || 0) * 0.24;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 1. 柔雾建筑天幕与淡雾银地平
-    ctx.fillStyle = '#e7edf4';
+    // 1. 温润陶瓷白建筑天幕与抛光冷石地面
+    var skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, '#f4f7fb');
+    skyGrad.addColorStop(1, '#e2e9f2');
+    ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, viewW, horizonY);
-    ctx.fillStyle = '#d9e1ec';
+
+    var flGrad = ctx.createLinearGradient(0, horizonY, 0, viewH);
+    flGrad.addColorStop(0, '#d5dee9');
+    flGrad.addColorStop(1, '#e6ecf4');
+    ctx.fillStyle = flGrad;
     ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
 
-    // 2. 几何斜切光影面
-    ctx.fillStyle = '#dfe6f0';
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY * 0.24);
-    ctx.lineTo(viewW * 0.68, 0);
-    ctx.lineTo(viewW * 0.90, horizonY);
-    ctx.lineTo(0, horizonY);
-    ctx.closePath();
-    ctx.fill();
-
-    // 3. 极浅建筑斜光束
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    var beamStep = 340;
-    var bx0 = -(((px * 0.55) % beamStep) + beamStep) % beamStep;
+    // 2. 45° 博物馆天窗柔和斜光带
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+    var beamStep = 330;
+    var bx0 = -(((pxFar * 1.4) % beamStep) + beamStep) % beamStep;
     for (var bx = bx0 - beamStep; bx < viewW + beamStep; bx += beamStep) {
       ctx.beginPath();
       ctx.moveTo(bx, 0);
-      ctx.lineTo(bx + 86, 0);
-      ctx.lineTo(bx - 64, horizonY);
-      ctx.lineTo(bx - 122, horizonY);
+      ctx.lineTo(bx + 96, 0);
+      ctx.lineTo(bx - 76, horizonY);
+      ctx.lineTo(bx - 146, horizonY);
       ctx.closePath();
       ctx.fill();
     }
 
-    // 4. 远景柔白建筑剪影（雾灰边 + 柔和珊瑚/冰蓝切角）
-    var step = 190;
-    var sx0 = -((px % step) + step) % step;
+    // 3. 远景层（0.10x 视差）：淡雾巨构高塔 + 高架连廊 + 旋转金色细星环
+    var farStep = 240;
+    var fx0 = -((pxFar % farStep) + farStep) % farStep;
+    for (var fx = fx0 - farStep; fx < viewW + farStep; fx += farStep) {
+      var fIdx = Math.abs(Math.floor((fx + pxFar) / farStep));
+      var fH = 128 + (fIdx % 3) * 52;
+      var fW = 74 + (fIdx % 2) * 28;
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.52)';
+      ctx.fillRect(fx, horizonY - fH, fW, fH);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.fillRect(fx, horizonY - fH, 12, fH);
+      if (fIdx % 2 === 0) {
+        ctx.strokeStyle = 'rgba(212, 162, 68, 0.24)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(fx + fW * 0.5, horizonY - fH - 22, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 4. 中景层（0.24x 视差）：带 2.5D 侧面厚度 + 硬墨线 + 金缮/猩红装饰条的纯白巨构建筑群 + 地面微倒影
+    var step = 200;
+    var sx0 = -((pxMid % step) + step) % step;
     for (var x = sx0 - step; x < viewW + step; x += step) {
-      var idx = Math.abs(Math.floor((x + px) / step));
-      var bh = 74 + (idx % 4) * 38;
-      var bw = 54 + (idx % 3) * 18;
-      ctx.fillStyle = '#f3f6fa';
-      ctx.strokeStyle = 'rgba(24, 34, 52, 0.22)';
-      ctx.lineWidth = 1.6;
+      var idx = Math.abs(Math.floor((x + pxMid) / step));
+      var bh = 80 + (idx % 4) * 42;
+      var bw = 58 + (idx % 3) * 18;
+      var bevel = 12;
+
+      // 地面淡雾倒影
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.fillRect(x, horizonY + 3, bw + bevel, Math.min(72, bh * 0.42));
+
+      // 建筑右侧阴影立体面（2.5D 挤出）
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(x + bw, horizonY - bh + 16);
+      ctx.lineTo(x + bw + bevel, horizonY - bh + 22);
+      ctx.lineTo(x + bw + bevel, horizonY);
+      ctx.lineTo(x + bw, horizonY);
+      ctx.closePath();
+      ctx.fill();
+
+      // 建筑正面纯白立面 + 漫画硬墨线
+      ctx.fillStyle = '#f8fafd';
+      ctx.strokeStyle = 'rgba(10, 13, 18, 0.36)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(x, horizonY);
       ctx.lineTo(x, horizonY - bh);
@@ -165,18 +200,39 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = (idx % 3 === 0) ? 'rgba(225, 29, 72, 0.62)' : (idx % 3 === 1 ? 'rgba(14, 165, 233, 0.38)' : '#cbd5e1');
-      ctx.fillRect(x + 3, horizonY - bh + 3, 3.5, bh - 12);
+
+      // 顶部白瓷高光 + 金缮/猩红/冰蓝竖向铭牌条
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x + 2, horizonY - bh + 2, bw - 18, 4);
+      ctx.fillStyle = (idx % 3 === 0) ? '#e11d48' : (idx % 3 === 1 ? '#d4a244' : '#0ea5e9');
+      ctx.fillRect(x + 5, horizonY - bh + 8, 3.6, bh - 18);
+
+      // 极简建筑编号刻度
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(x + 14, horizonY - bh + 14, bw - 26, 2);
+      ctx.fillRect(x + 14, horizonY - bh + 21, (bw - 26) * 0.6, 2);
     }
 
-    // 5. 柔和深灰 + 淡珊瑚地平分割线
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(0, horizonY - 1.5, viewW, 3);
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.55)';
-    ctx.fillRect(0, horizonY + 1.5, viewW, 1.5);
+    // 5. 极轻美漫印刷网点点缀顶部天幕（克制不抢主角）
+    var patLight = getHalftonePattern(ctx);
+    if (patLight) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.28;
+      ctx.fillStyle = patLight;
+      ctx.fillRect(0, 0, viewW, horizonY * 0.45);
+      ctx.restore();
+    }
+
+    // 6. 硬墨 + 金缮 + 猩红三色精密地平线
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, horizonY - 2, viewW, 3);
+    ctx.fillStyle = '#d4a244';
+    ctx.fillRect(0, horizonY + 1, viewW, 1.5);
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.52)';
+    ctx.fillRect(0, horizonY + 2.5, viewW, 1.2);
     ctx.restore();
 
-    // 6. 2D 色彩剥夺撕裂层：通过矢量 clip 将暗夜赛博都市精准透出在击杀天窗与 2.5s 弹道刀缝内！
+    // 7. 2D 色彩剥夺撕裂层：通过矢量 clip 将金缮暗渊都市精准透出在击杀天窗与弹道刀缝内！
     if (G.Scene && G.Scene.has2DSkyTears && G.Scene.has2DSkyTears()) {
       ctx.save();
       ctx.beginPath();

@@ -1595,12 +1595,20 @@
       ctx.lineTo(rx, ry + rad);
       ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillStyle = 'rgba(11, 16, 28, 0.86)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(245, 194, 66, 0.45)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.fillStyle = this.color;
+      var toastCol = this.color || '#f8fafc';
+      if (toastCol === '#e11d48' || toastCol === '#be123c' || toastCol === '#ff1e3c' || toastCol === '#ff2a4b') {
+        toastCol = '#ff859d';
+      } else if (toastCol === '#0284c7' || toastCol === '#0369a1') {
+        toastCol = '#7dd3fc';
+      } else if (toastCol === '#d97706' || toastCol === '#b45309') {
+        toastCol = '#fde047';
+      }
+      ctx.fillStyle = toastCol;
       ctx.fillText(this.text, 0, 0.5);
     } else {
       ctx.lineWidth = 3.0;

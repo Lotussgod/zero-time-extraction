@@ -345,6 +345,7 @@
         if (G.game.addShake) G.game.addShake(11);
         if (G.game.spawnParticles) G.game.spawnParticles(b.x, b.y, '#ffd166', 28, 320);
         if (G.game.spawnPlayerText) G.game.spawnPlayerText('★ 1D 斗牛破防打断！Boss 瘫痪 3.8s · 易伤 ×2.0！', '#ffd166', 18);
+        if (G.JuiceVFX && G.JuiceVFX.spawnComicImpact) G.JuiceVFX.spawnComicImpact(b.x, b.y - 24, 'BREAK! 破防!', '#f5c242', '#ff1e3c', 1.32);
       }
       if (G.SFX) G.SFX.play('blackFlash');
       showBossBanner('★ 1D 完美破防！全维解构者瘫痪 · 2.0× 易伤窗口', '#ffd166', 2.8);
@@ -527,21 +528,34 @@
       ctx.restore();
     }
 
-    // 本体三维度光环（金3D + 青2D + 绯1D）+ 白渊几何八面体内核
+    // A+B 全维解构者本体：45°建筑软投影 + 金缮星盘刻度环 + 三维切面曜石圣核 + 漫画硬墨高光
     ctx.save();
     ctx.translate(bx, by);
-    ctx.strokeStyle = stunned ? '#ffd166' : 'rgba(245, 158, 11, 0.55)';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.arc(0, 0, r + 14, t, t + Math.PI * 1.4); ctx.stroke();
+    // 45° 接地软投影
+    ctx.fillStyle = 'rgba(7, 10, 18, 0.28)';
+    ctx.beginPath(); ctx.ellipse(7, r * 0.85, r * 1.15, r * 0.48, 0.12, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = shieldOn ? '#38bdf8' : 'rgba(56, 189, 248, 0.55)';
-    ctx.lineWidth = shieldOn ? 3.2 : 1.8;
-    ctx.beginPath(); ctx.arc(0, 0, r + 8, -t * 1.4, -t * 1.4 + Math.PI * 1.3); ctx.stroke();
+    // 外层金缮星盘刻度环
+    ctx.strokeStyle = stunned ? '#fbbf24' : 'rgba(212, 162, 68, 0.78)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, r + 16, t * 0.8, t * 0.8 + Math.PI * 1.55); ctx.stroke();
+    for (var ti = 0; ti < 4; ti++) {
+      var ta = t * 0.8 + ti * Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ta) * (r + 12), Math.sin(ta) * (r + 12));
+      ctx.lineTo(Math.cos(ta) * (r + 20), Math.sin(ta) * (r + 20));
+      ctx.stroke();
+    }
 
-    ctx.rotate(stunned ? 0 : t * 1.1);
-    ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : (stunned ? '#fef08a' : '#0f172a');
-    ctx.strokeStyle = stunned ? '#f59e0b' : '#ff1e3c';
-    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = shieldOn ? '#38bdf8' : 'rgba(56, 189, 248, 0.62)';
+    ctx.lineWidth = shieldOn ? 3.4 : 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, r + 9, -t * 1.4, -t * 1.4 + Math.PI * 1.35); ctx.stroke();
+
+    // 旋转六棱曜石圣殿内核（双层硬墨 + 金缮裂纹 + 锐白切面高光）
+    ctx.rotate(stunned ? 0 : t * 1.05);
+    ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : (stunned ? '#fef08a' : '#0b101c');
+    ctx.strokeStyle = '#070a12';
+    ctx.lineWidth = 4.2;
     ctx.beginPath();
     for (var k = 0; k < 6; k++) {
       var a = (Math.PI * 2 * k) / 6;
@@ -552,23 +566,47 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.strokeStyle = stunned ? '#f59e0b' : '#ff1e3c';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    if (b.hitFlash <= 0) {
+      // 漫画二分白金受光切面 + 金缮内折线
+      ctx.fillStyle = stunned ? 'rgba(245, 158, 11, 0.35)' : 'rgba(248, 250, 252, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(r, 0); ctx.lineTo(Math.cos(Math.PI / 3) * r * 0.72, Math.sin(Math.PI / 3) * r * 0.72);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#f5c242';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.65, 0); ctx.lineTo(r * 0.65, 0);
+      ctx.moveTo(0, -r * 0.55); ctx.lineTo(0, r * 0.55);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = stunned ? '#e11d48' : '#38bdf8';
-    ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    // 头顶 Boss 血条与拆招状态标签
+    // 头顶瑞士网格硬墨 Boss 血条与拆招状态标签
     var frac = U.clamp(b.hp / Math.max(1, b.maxHp), 0, 1);
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(bx - 52, by - r - 24, 104, 8);
+    ctx.fillStyle = '#070a12';
+    ctx.fillRect(bx - 56, by - r - 28, 112, 10);
     ctx.fillStyle = stunned ? '#fbbf24' : (shieldOn ? '#38bdf8' : '#ff1e3c');
-    ctx.fillRect(bx - 50, by - r - 22, 100 * frac, 4);
-    ctx.font = '900 10.5px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillRect(bx - 54, by - r - 26, 108 * frac, 6);
+    ctx.fillStyle = '#f5c242';
+    ctx.fillRect(bx - 54, by - r - 26, 108 * frac, 1.5);
+    ctx.font = '900 11px "Segoe UI", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = stunned ? '#d97706' : '#0f172a';
-    var stateTag = stunned ? '★ 破防瘫痪 ×2.0' : (shieldOn ? '镜像护盾 -60%伤' : (b.exposedTimer > 0 ? '易伤 ×' + (b.exposedMult || 1.6).toFixed(1) : '全维解构者'));
-    ctx.fillText(stateTag, bx, by - r - 30);
+    var stateTag = stunned ? '★ 破防瘫痪 ×2.0' : (shieldOn ? '镜像护盾 -60%伤' : (b.exposedTimer > 0 ? '易伤 ×' + (b.exposedMult || 1.6).toFixed(1) : '全维解构者 · OMNI'));
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 3.2;
+    ctx.strokeText(stateTag, bx, by - r - 34);
+    ctx.fillStyle = stunned ? '#b45309' : '#0f172a';
+    ctx.fillText(stateTag, bx, by - r - 34);
     ctx.restore();
   }
 

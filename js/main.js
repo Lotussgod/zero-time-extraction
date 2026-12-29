@@ -1478,7 +1478,7 @@
         if (G.Cover && G.Cover.update) G.Cover.update(dt);
         if (G.DimWar && G.DimWar.update) G.DimWar.update(dt, rdt);
         if (G.DimCinema && G.DimCinema.update) G.DimCinema.update(dt, game.player, game.enemies, game.bullets);
-        if (G.JuiceVFX && G.JuiceVFX.update) G.JuiceVFX.update(dt);
+        if (G.JuiceVFX && G.JuiceVFX.update) G.JuiceVFX.update(dt, rdt);
         if (G.M14 && G.M14.update) G.M14.update(dt);
         if (G.M15 && G.M15.update) G.M15.update(dt);
         if (G.SynergyCombo && G.SynergyCombo.update) G.SynergyCombo.update(dt);

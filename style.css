@@ -5991,14 +5991,21 @@ body.in-lobby .m15-belt-hud { display: none; }
 }
 #load-hud .value-row {
   margin-bottom: 0;
+  gap: 4px;
   font-size: 11px;
   font-weight: 700;
   color: #5b6b82;
 }
+#load-hud .value-row .label {
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.04em;
+}
 #load-hud #pack-value-text {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 900;
   color: #e11d48;
+  white-space: nowrap;
 }
 
 /* 4. 左下角生命与战术浮层（柔圆渐变血盾条，告别生硬切段黑框） */
@@ -7869,6 +7876,192 @@ body.in-lobby .m15-belt-hud { display: none; }
     padding: 4px 8px;
     font-size: 10px;
   }
+}
+
+/* =====================================================================
+   A+B 美术大升级统一视觉规范：纯白巨构 × 金缮暗渊 × 潮酷漫感瑞士排版
+   （全部采用硬墨描边 + 印刷网点 + 偏移硬影 + 熔金点缀）
+   ===================================================================== */
+
+/* 1. 开场首屏：温润白瓷画廊 + 极轻印刷网点 + 金缮折线 + 潮酷硬墨偏移影 */
+#title-splash {
+  background:
+    radial-gradient(rgba(15, 23, 42, 0.055) 1.2px, transparent 1.2px),
+    radial-gradient(ellipse at 18% 20%, rgba(212, 162, 68, 0.14), transparent 46%),
+    radial-gradient(ellipse at 84% 78%, rgba(225, 29, 72, 0.11), transparent 48%),
+    linear-gradient(155deg, #fbfcfe 0%, #eef2f8 58%, #e2e8f2 100%);
+  background-size: 18px 18px, 100% 100%, 100% 100%, 100% 100%;
+}
+#title-splash .splash-hazard {
+  height: 5px;
+  background: linear-gradient(90deg, transparent 4%, #0f172a 18%, #d4a244 46%, #e11d48 74%, transparent 96%);
+}
+#title-splash .splash-kicker {
+  display: inline-block;
+  padding: 4px 14px;
+  background: #0f172a;
+  color: #f5c242;
+  border-radius: 6px;
+  letter-spacing: 0.22em;
+  box-shadow: 4px 4px 0 rgba(212, 162, 68, 0.35);
+}
+#title-splash .splash-kicker::before,
+#title-splash .splash-kicker::after {
+  display: none;
+}
+#title-splash .splash-title-cn {
+  color: #0b101c;
+  letter-spacing: 0.14em;
+  text-shadow: 4px 4px 0 rgba(212, 162, 68, 0.34);
+}
+#title-splash .splash-title-en {
+  color: #334155;
+  font-weight: 900;
+}
+#title-splash .splash-tags span {
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 rgba(15, 23, 42, 0.10);
+}
+#title-splash .splash-hero {
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.10);
+}
+#title-splash .splash-hero:hover {
+  transform: translate(-2px, -3px);
+  border-color: #0f172a;
+  box-shadow: 6px 6px 0 #d4a244;
+}
+#title-splash .splash-cta {
+  border: 2px solid #070a12 !important;
+  background: linear-gradient(135deg, #ff2a4b, #be123c) !important;
+  box-shadow: 5px 5px 0 #070a12 !important;
+  font-weight: 900;
+}
+#title-splash .splash-cta:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #d4a244 !important;
+}
+
+/* 2. 整备大厅：白玉巨构 × 黑金收藏卡 × 漫画硬墨框 */
+#lobby-overlay {
+  background:
+    radial-gradient(rgba(15, 23, 42, 0.048) 1.15px, transparent 1.15px),
+    radial-gradient(ellipse at 16% 18%, rgba(212, 162, 68, 0.13), transparent 44%),
+    radial-gradient(ellipse at 86% 84%, rgba(225, 29, 72, 0.09), transparent 46%),
+    linear-gradient(180deg, rgba(248, 250, 253, 0.97), rgba(232, 238, 246, 0.99));
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+#lobby-overlay .lobby-topbar,
+#lobby-overlay .lobby-panel {
+  border: 1.5px solid rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.90);
+  box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.08);
+}
+#lobby-overlay .lobby-brand-tag {
+  color: #b45309;
+  font-weight: 900;
+}
+#lobby-overlay .hero-card {
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.09);
+}
+#lobby-overlay .hero-card:hover:not(.is-selected) {
+  transform: translate(-2px, -3px);
+  border-color: #0f172a;
+  box-shadow: 6px 6px 0 rgba(212, 162, 68, 0.55);
+}
+#lobby-overlay .hero-card.is-selected {
+  background: linear-gradient(155deg, #111829, #080c16) !important;
+  border: 2px solid #f5c242;
+  box-shadow: 5px 5px 0 #e11d48;
+}
+#lobby-overlay .hero-card.is-selected .hero-card-name {
+  color: #ffffff !important;
+}
+#lobby-overlay .hero-card.is-selected .hero-card-weapon {
+  background: rgba(245, 194, 66, 0.14);
+  color: #fde68a !important;
+  border-left-color: #f5c242 !important;
+}
+#lobby-overlay .stake-pill-btn {
+  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.06);
+}
+#lobby-overlay .stake-pill-btn.is-active {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border: 1.5px solid #f5c242;
+  box-shadow: 3px 3px 0 #e11d48;
+}
+#lobby-overlay .lobby-start-btn {
+  border: 2px solid #070a12;
+  background: linear-gradient(135deg, #ff2a4b, #be123c);
+  box-shadow: 4px 4px 0 #070a12;
+  font-weight: 900;
+}
+#lobby-overlay .lobby-start-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #d4a244;
+}
+#lobby-overlay .lobby-pf-btn {
+  border: 1.5px solid rgba(15, 23, 42, 0.16);
+  box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.07);
+}
+#lobby-overlay .lobby-pf-btn:hover {
+  transform: translate(-1px, -1px);
+  border-color: #0f172a;
+  box-shadow: 3px 3px 0 rgba(212, 162, 68, 0.55);
+}
+
+/* 3. 局内战斗 HUD：瑞士瓷白精密边框 × 金缮高光 × 轻硬墨立体深度（白地板/黑区双栖清晰可读） */
+.sh-raid-hud,
+#hud.pure-superhot-hud .stat-chip,
+#hud.pure-superhot-hud .audio-hud-btn,
+#hud.pure-superhot-hud .dock-hp-panel,
+#hud.pure-superhot-hud #dim-hud,
+#load-hud,
+#combo-hud,
+.ieg-review-toggle {
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 3px 3px 0 rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+.sh-raid-hud {
+  border-top: 2.5px solid #d4a244;
+}
+.sh-time-pill {
+  font-style: italic;
+  letter-spacing: 0.05em;
+}
+.law-core-pill.is-filled {
+  border: 1.5px solid rgba(15, 23, 42, 0.22);
+  border-left: 3.5px solid #d4a244;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.10);
+}
+.ftue-banner {
+  border: 1.8px solid #f5c242;
+  background: rgba(11, 16, 28, 0.92);
+  box-shadow: 4px 4px 0 rgba(225, 29, 72, 0.42);
+}
+.ieg-review-toggle {
+  color: #0f172a;
+  border-left: 3px solid #d4a244;
+}
+.ieg-review-toggle:hover {
+  background: #0f172a;
+  color: #f5c242;
+}
+.brief-card {
+  border: 2px solid #0f172a;
+  box-shadow: 8px 8px 0 rgba(212, 162, 68, 0.48);
+}
+.brief-kicker {
+  color: #b45309;
 }
 
 

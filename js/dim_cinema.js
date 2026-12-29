@@ -900,32 +900,35 @@
         if (!p.active) continue;
         var yL = st.anchorY - (p.zLeft !== undefined ? p.zLeft : p.z);
         var yR = st.anchorY - (p.zRight !== undefined ? p.zRight : p.z);
-        ctx.fillStyle = p.kind === 'bunker' ? '#1c2638' : (p.kind === 'ramp' ? '#243146' : '#6E4B2F');
-        ctx.strokeStyle = '#0A0D12';
-        ctx.lineWidth = 2.2;
+        // A+B：2.5D 立体悬浮白玉/曜石平台（45°软投影 + 厚度切面 + 漫画硬墨 + 金缮边饰）
+        ctx.fillStyle = 'rgba(10, 13, 18, 0.18)';
         ctx.beginPath();
-        ctx.moveTo(p.x, yL);
-        ctx.lineTo(p.x + p.w, yR);
-        ctx.lineTo(p.x + p.w, yR + 13);
-        ctx.lineTo(p.x, yL + 13);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // 高亮顶缘与高地碉堡护墙
-        ctx.strokeStyle = p.kind === 'bunker' ? '#ffd166' : (p.kind === 'ramp' ? '#4CE8FF' : '#C68B4B');
-        ctx.lineWidth = 3;
+        ctx.moveTo(p.x + 6, yL + 16); ctx.lineTo(p.x + p.w + 6, yR + 16);
+        ctx.lineTo(p.x + p.w + 6, yR + 23); ctx.lineTo(p.x + 6, yL + 23);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = p.kind === 'bunker' ? '#161f32' : (p.kind === 'ramp' ? '#1f2d45' : '#f1f5f9');
+        ctx.strokeStyle = '#070a12';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(p.x + 2, yL + 1);
-        ctx.lineTo(p.x + p.w - 2, yR + 1);
+        ctx.moveTo(p.x, yL); ctx.lineTo(p.x + p.w, yR);
+        ctx.lineTo(p.x + p.w, yR + 14); ctx.lineTo(p.x, yL + 14);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.kind === 'bunker' ? '#0c1220' : (p.kind === 'ramp' ? '#131d2e' : '#cbd5e1');
+        ctx.beginPath();
+        ctx.moveTo(p.x + 2, yL + 7); ctx.lineTo(p.x + p.w - 2, yR + 7);
+        ctx.lineTo(p.x + p.w - 2, yR + 13); ctx.lineTo(p.x + 2, yL + 13);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = p.kind === 'bunker' ? '#f5c242' : (p.kind === 'ramp' ? '#38bdf8' : '#d4a244');
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 2, yL + 1.5); ctx.lineTo(p.x + p.w - 2, yR + 1.5);
         ctx.stroke();
         if (p.kind === 'bunker') {
-          ctx.fillStyle = '#141a26';
-          ctx.strokeStyle = '#0A0D12';
-          ctx.lineWidth = 2;
-          ctx.fillRect(p.x + 4, yL - 12, 16, 12);
-          ctx.strokeRect(p.x + 4, yL - 12, 16, 12);
-          ctx.fillRect(p.x + p.w - 20, yR - 12, 16, 12);
-          ctx.strokeRect(p.x + p.w - 20, yR - 12, 16, 12);
+          ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#070a12'; ctx.lineWidth = 2.2;
+          ctx.fillRect(p.x + 4, yL - 12, 16, 12); ctx.strokeRect(p.x + 4, yL - 12, 16, 12);
+          ctx.fillRect(p.x + p.w - 20, yR - 12, 16, 12); ctx.strokeRect(p.x + p.w - 20, yR - 12, 16, 12);
+          ctx.fillStyle = '#f5c242';
+          ctx.fillRect(p.x + 6, yL - 10, 12, 2.5); ctx.fillRect(p.x + p.w - 18, yR - 10, 12, 2.5);
         }
       }
     }

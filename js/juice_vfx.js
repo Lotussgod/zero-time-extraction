@@ -10,6 +10,7 @@
   var MAX_BEAMS = 12;
   var MAX_MOTES = 32;
   var MAX_SHARDS = 96;
+  var MAX_COMICS = 10;
 
   var rings = [];
   var slashes = [];
@@ -17,11 +18,14 @@
   var beams = [];
   var motes = [];
   var shards = [];
+  var comics = [];
   var ringHead = 0;
   var slashHead = 0;
   var ribbonHead = 0;
   var beamHead = 0;
   var shardHead = 0;
+  var comicHead = 0;
+  var comicCritCd = 0;
   var motesInited = false;
 
   // 屏幕级演出状态
@@ -68,6 +72,10 @@
     for (i = 0; i < MAX_SHARDS; i++) {
       shards.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vRot: 0, size: 9, color: '#ff1e3c', hi: '#ff9cab', life: 0, maxLife: 0.55 });
     }
+    comics.length = 0;
+    for (i = 0; i < MAX_COMICS; i++) {
+      comics.push({ active: false, x: 0, y: 0, text: '', fill: '#f5c242', burst: '#ff1e3c', rot: 0, scale: 1, life: 0, maxLife: 0.42 });
+    }
   }
   initPools();
 
@@ -78,6 +86,8 @@
     for (i = 0; i < MAX_RIBBONS; i++) ribbons[i].active = false;
     for (i = 0; i < MAX_BEAMS; i++) beams[i].active = false;
     for (i = 0; i < MAX_SHARDS; i++) shards[i].active = false;
+    for (i = 0; i < MAX_COMICS; i++) comics[i].active = false;
+    comicCritCd = 0;
     motesInited = false;
     scr.dimTimer = 0;
     scr.hurtTimer = 0;
@@ -204,11 +214,27 @@
     spawnRing(pt.x, pt.y + 8, 6, isLand ? 40 : 28, isLand ? '#c8d8ee' : '#4ef2ff', isLand ? 2.8 : 2.2, 0.20, false);
   }
 
+  function spawnComicImpact(x, y, text, fill, burst, scale) {
+    var cm = comics[comicHead];
+    comicHead = (comicHead + 1) % MAX_COMICS;
+    cm.active = true;
+    cm.x = x + (Math.random() - 0.5) * 18;
+    cm.y = y - 18 + (Math.random() - 0.5) * 10;
+    cm.text = text || 'CRIT!';
+    cm.fill = fill || '#f5c242';
+    cm.burst = burst || '#ff1e3c';
+    cm.rot = (Math.random() < 0.5 ? -1 : 1) * (0.09 + Math.random() * 0.11);
+    cm.scale = scale || 1.0;
+    cm.maxLife = 0.44;
+    cm.life = cm.maxLife;
+  }
+
   function spawnSlamFx(x, y) {
     var pt = worldPt(x, y, 0);
     spawnBeam(pt.x, pt.y + 6, 46, 300, '#ffd166', '#fff8d6', 0.32);
     spawnRing(pt.x, pt.y + 8, 12, 118, '#ffd166', 4.6, 0.32, false);
     spawnRing(pt.x, pt.y + 8, 8, 76, '#ff6b4a', 3.2, 0.24, true);
+    spawnComicImpact(pt.x, pt.y - 16, 'SLAM!', '#f5c242', '#0ea5e9', 1.05);
   }
 
   function spawnHitJuice(x, y, angle, isCrit, shieldOnly) {
@@ -217,6 +243,10 @@
       spawnSlash(x, y, a + 0.52, 56, 11, '#ffd45a', 0.17);
       spawnSlash(x, y, a - 0.52, 46, 8, '#fff7cc', 0.15);
       spawnRing(x, y, 8, 38, '#ffd45a', 3.0, 0.20, false);
+      if (comicCritCd <= 0) {
+        comicCritCd = 0.30;
+        spawnComicImpact(x, y - 14, 'CRIT!', '#f5c242', '#ff1e3c', 0.88);
+      }
     } else if (shieldOnly) {
       spawnRing(x, y, 8, 28, '#4ef2ff', 2.4, 0.16, true);
     } else {
@@ -268,10 +298,11 @@
     if (G.Scene && G.Scene.addDecal) {
       G.Scene.addDecal('shrapnel', enemy.x, enemy.y, enemy.isElite ? 20 : 13, Math.random() * Math.PI * 2, '#e11d48');
     }
-    if (enemy.isElite || enemy.isBoss) {
-      spawnRing(pt.x, pt.y, 10, maxR * 0.72, '#141923', 3.0, 0.28, false);
+    if (enemy.isElite || enemy.isBoss || enemy.isOmniBoss) {
+      spawnRing(pt.x, pt.y, 10, maxR * 0.72, '#f5c242', 3.4, 0.28, false);
       spawnSlash(pt.x, pt.y, 0.4, maxR * 1.1, 12, '#ff1e3c', 0.24);
       spawnSlash(pt.x, pt.y, -0.4 + Math.PI * 0.5, maxR * 1.1, 12, '#141923', 0.24);
+      spawnComicImpact(pt.x, pt.y - 16, (enemy.isBoss || enemy.isOmniBoss) ? '破灭!' : 'SHATTER!', '#f5c242', '#ff1e3c', (enemy.isBoss || enemy.isOmniBoss) ? 1.35 : 1.05);
     }
   }
 
@@ -311,11 +342,20 @@
     return { col: '#141923', vy: -10, vx: 8, shape: 'diamond' };
   }
 
-  function update(dt) {
+  function update(dt, rawDt) {
     var i, item;
-    scr.clock += dt;
-    if (scr.dimTimer > 0) scr.dimTimer = Math.max(0, scr.dimTimer - dt);
-    if (scr.hurtTimer > 0) scr.hurtTimer = Math.max(0, scr.hurtTimer - dt);
+    var rdt = Math.max(dt, rawDt || dt || 0);
+    scr.clock += rdt;
+    if (scr.dimTimer > 0) scr.dimTimer = Math.max(0, scr.dimTimer - rdt);
+    if (scr.hurtTimer > 0) scr.hurtTimer = Math.max(0, scr.hurtTimer - rdt);
+    if (comicCritCd > 0) comicCritCd = Math.max(0, comicCritCd - rdt);
+    for (i = 0; i < MAX_COMICS; i++) {
+      item = comics[i];
+      if (!item.active) continue;
+      item.y -= 26 * rdt;
+      item.life -= rdt;
+      if (item.life <= 0) item.active = false;
+    }
 
     for (i = 0; i < MAX_RINGS; i++) {
       item = rings[i];
@@ -549,6 +589,53 @@
       ctx.stroke();
       ctx.restore();
     }
+
+    // 7. A+B 潮酷漫画冲击拟声词印章（CRIT! / SHATTER! / 破! / BREAK! — 爆炸尖星底 + 硬黑偏投影 + 斜体高对比）
+    for (i = 0; i < MAX_COMICS; i++) {
+      var cm = comics[i];
+      if (!cm.active) continue;
+      t = cm.life / Math.max(0.001, cm.maxLife);
+      var age = 1 - t;
+      var pop = age < 0.22 ? (0.55 + (age / 0.22) * 0.65) : (1.20 - (age - 0.22) * 0.25);
+      var sc = cm.scale * pop;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t * 2.6);
+      ctx.translate(cm.x, cm.y);
+      ctx.rotate(cm.rot);
+      ctx.scale(sc, sc);
+      // 漫画锯齿爆炸底星
+      ctx.beginPath();
+      for (var ci = 0; ci < 12; ci++) {
+        var ca = (Math.PI * 2 * ci) / 12;
+        var crx = (ci % 2 === 0 ? 34 : 18);
+        var cry = (ci % 2 === 0 ? 17 : 9);
+        if (ci === 0) ctx.moveTo(Math.cos(ca) * crx, Math.sin(ca) * cry);
+        else ctx.lineTo(Math.cos(ca) * crx, Math.sin(ca) * cry);
+      }
+      ctx.closePath();
+      ctx.fillStyle = INK;
+      ctx.fill();
+      ctx.save();
+      ctx.translate(-2.5, -2.5);
+      ctx.fillStyle = cm.burst;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = 'italic 900 15px "Bahnschrift", "Segoe UI", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = INK;
+      ctx.fillText(cm.text, 2.2, 2.2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4.2;
+      ctx.strokeText(cm.text, 0, 0);
+      ctx.fillStyle = cm.fill;
+      ctx.fillText(cm.text, 0, 0);
+      ctx.restore();
+    }
   }
 
   function drawScreenOverlay(ctx, viewW, viewH) {
@@ -602,45 +689,85 @@
       }
     }
 
-    // 1. 切维美漫网点 / 错位扫描撕裂转场（3D ⇄ 2D ⇄ 1D）
+    // 1. A+B 潮酷漫画分镜斜切 × 金缮空间裂缝转场（3D ⇄ 2D ⇄ 1D）
     if (scr.dimTimer > 0) {
       var df = scr.dimTimer / Math.max(0.001, scr.dimMax);
       var open = Math.sin(df * Math.PI);
       ctx.save();
-      // 极短高频错位横条（CMYK 青/红漫画撕裂感，不遮挡视野）
+      // 1a. 对角斜切漫画分镜刀光（硬黑外框 + 熔金/次元色分裂内芯）
+      var slashW = (scr.dimTo === '1D' ? 38 : 26) * open;
+      ctx.globalAlpha = Math.min(0.92, open * 1.15);
+      ctx.beginPath();
+      ctx.moveTo(0, viewH * 0.72 - slashW);
+      ctx.lineTo(viewW, viewH * 0.24 - slashW);
+      ctx.lineTo(viewW, viewH * 0.24 + slashW);
+      ctx.lineTo(0, viewH * 0.72 + slashW);
+      ctx.closePath();
+      ctx.fillStyle = INK;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, viewH * 0.72 - slashW * 0.46);
+      ctx.lineTo(viewW, viewH * 0.24 - slashW * 0.46);
+      ctx.lineTo(viewW, viewH * 0.24 + slashW * 0.46);
+      ctx.lineTo(0, viewH * 0.72 + slashW * 0.46);
+      ctx.closePath();
+      ctx.fillStyle = scr.dimColor;
+      ctx.fill();
+      ctx.strokeStyle = '#f5c242';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH * 0.72);
+      ctx.lineTo(viewW, viewH * 0.24);
+      ctx.stroke();
+
+      // 1b. 高频错位 CMYK 漫画横条撕裂
       var slices = scr.dimTo === '1D' ? 7 : 5;
       for (i = 0; i < slices; i++) {
         var sy = ((i + 0.5) / slices) * viewH + Math.sin(df * 24 + i * 2.1) * 14;
-        var sh = (scr.dimTo === '1D' ? 14 : 9) * df;
+        var sh = (scr.dimTo === '1D' ? 12 : 8) * df;
         var shift = (i % 2 === 0 ? 1 : -1) * (28 * (1 - df) + 10);
-        ctx.globalAlpha = df * 0.24;
-        ctx.fillStyle = i % 2 === 0 ? '#4ef2ff' : '#ff2a5f';
+        ctx.globalAlpha = df * 0.22;
+        ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#ff2a5f';
         ctx.fillRect(shift, sy - sh * 0.5, viewW, sh);
       }
-      // 边角锐墨速度线
-      ctx.globalAlpha = df * 0.48;
+
+      // 1c. 四角漫画集中速度线
+      ctx.globalAlpha = df * 0.55;
       ctx.strokeStyle = scr.dimColor;
-      ctx.lineWidth = 2.6;
-      for (i = 0; i < 8; i++) {
-        var ang = (Math.PI * 2 * i) / 8 + 0.22;
-        var rOut = Math.hypot(viewW, viewH) * 0.56;
-        var rIn = rOut * (0.72 + (1 - df) * 0.18);
+      ctx.lineWidth = 2.8;
+      for (i = 0; i < 12; i++) {
+        var ang = (Math.PI * 2 * i) / 12 + 0.18;
+        var rOut = Math.hypot(viewW, viewH) * 0.58;
+        var rIn = rOut * (0.68 + (1 - df) * 0.22);
         ctx.beginPath();
         ctx.moveTo(viewW * 0.5 + Math.cos(ang) * rIn, viewH * 0.5 + Math.sin(ang) * rIn);
         ctx.lineTo(viewW * 0.5 + Math.cos(ang) * rOut, viewH * 0.5 + Math.sin(ang) * rOut);
         ctx.stroke();
       }
-      // 中心上方极简切维标签闪现
+
+      // 1d. 潮酷斜切漫画分镜贴标（硬黑偏移投影，Persona/纵横宇宙质感）
       if (scr.dimLabel) {
-        var tagY = viewH * 0.20 - (1 - df) * 10;
-        ctx.globalAlpha = Math.min(1, open * 1.35);
-        ctx.font = '900 16px "Segoe UI","Microsoft YaHei",sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = INK;
-        ctx.strokeText(scr.dimLabel, viewW * 0.5, tagY);
+        var tagY = viewH * 0.21 - (1 - df) * 10;
+        ctx.save();
+        ctx.translate(viewW * 0.5, tagY);
+        ctx.rotate(-0.045);
+        ctx.globalAlpha = Math.min(1, open * 1.45);
+        ctx.font = 'italic 900 17px "Bahnschrift", "Segoe UI", "Microsoft YaHei", sans-serif';
+        var tw = Math.min(340, ctx.measureText(scr.dimLabel).width + 34);
+        ctx.fillStyle = INK;
+        ctx.fillRect(-tw * 0.5 + 5, -16 + 5, tw, 32);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-tw * 0.5, -16, tw, 32);
+        ctx.strokeStyle = '#f5c242';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(-tw * 0.5, -16, tw, 32);
         ctx.fillStyle = scr.dimColor;
-        ctx.fillText(scr.dimLabel, viewW * 0.5, tagY);
+        ctx.fillRect(-tw * 0.5, -16, 7, 32);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(scr.dimLabel, 3, 1);
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -1041,6 +1168,7 @@
     spawnSlamFx: spawnSlamFx,
     spawnHitJuice: spawnHitJuice,
     spawnKillJuice: spawnKillJuice,
+    spawnComicImpact: spawnComicImpact,
     triggerHurtFlash: triggerHurtFlash,
     triggerDimTransition: triggerDimTransition
   };

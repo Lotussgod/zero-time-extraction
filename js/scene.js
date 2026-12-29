@@ -226,11 +226,15 @@
       ctx.fillRect(lx + TILE_SIZE - 8.5, ly + TILE_SIZE - 8.5, 2.5, 2.5);
 
       if (inVertRoad && !inHorizRoad && Math.abs(wx + TILE_SIZE * 0.5 - cx) < 42 && (ty % 2 === 0)) {
-        ctx.fillStyle = 'rgba(225, 29, 72, 0.13)';
-        ctx.fillRect(lx + TILE_SIZE * 0.5 - 2.5, ly + 18, 5, 44);
+        ctx.fillStyle = 'rgba(212, 162, 68, 0.26)';
+        ctx.fillRect(lx + TILE_SIZE * 0.5 - 3, ly + 16, 6, 48);
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
+        ctx.fillRect(lx + TILE_SIZE * 0.5 - 1, ly + 22, 2, 36);
       } else if (inHorizRoad && !inVertRoad && Math.abs(wy + TILE_SIZE * 0.5 - cy) < 42 && (tx % 2 === 0)) {
-        ctx.fillStyle = 'rgba(225, 29, 72, 0.13)';
-        ctx.fillRect(lx + 18, ly + TILE_SIZE * 0.5 - 2.5, 44, 5);
+        ctx.fillStyle = 'rgba(212, 162, 68, 0.26)';
+        ctx.fillRect(lx + 16, ly + TILE_SIZE * 0.5 - 3, 48, 6);
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
+        ctx.fillRect(lx + 22, ly + TILE_SIZE * 0.5 - 1, 36, 2);
       }
 
       if (inVertRoad && !inHorizRoad) {
@@ -603,17 +607,30 @@
       var sy = 72 + rng() * (CHUNK_SIZE - 144);
       drawFallenSlab(ctx, sx, sy, 28 + rng() * 20, 16 + rng() * 10, (rng() - 0.5) * 1.4);
 
-      // 扇区角部战术定位十字标（透明度 <= 0.08）
+      // 扇区角部战术定位十字标 + A+B 建筑天窗斜光带 & 克制美漫印刷网点角饰
       ctx.save();
-      ctx.strokeStyle = 'rgba(148, 180, 216, 0.075)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(240, 0);
+      ctx.lineTo(0, 240); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.048)';
+      for (var hy = 18; hy <= 126; hy += 18) {
+        for (var hx = 18; hx <= 126 - (hy - 18) * 0.6; hx += 18) {
+          ctx.beginPath();
+          ctx.arc(CHUNK_SIZE - hx, hy, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = 'rgba(212, 162, 68, 0.22)';
       ctx.lineWidth = 1.6;
       var corners = [[32, 32], [CHUNK_SIZE - 32, 32], [CHUNK_SIZE - 32, CHUNK_SIZE - 32]];
       for (var ki = 0; ki < corners.length; ki++) {
         var kx = corners[ki][0];
         var ky = corners[ki][1];
         ctx.beginPath();
-        ctx.moveTo(kx - 9, ky); ctx.lineTo(kx + 9, ky);
-        ctx.moveTo(kx, ky - 9); ctx.lineTo(kx, ky + 9);
+        ctx.moveTo(kx - 10, ky); ctx.lineTo(kx + 10, ky);
+        ctx.moveTo(kx, ky - 10); ctx.lineTo(kx, ky + 10);
         ctx.stroke();
       }
       ctx.restore();
@@ -857,6 +874,43 @@
       ctx.stroke();
       ctx.restore();
     }
+
+    // A+B 金缮暗渊底层：曜石星穹 + 熔金裂纹脉络 + 复古美漫印刷网点（撕裂纯白地板后呈现艺术级反差！）
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 194, 66, 0.44)';
+    ctx.lineWidth = 2.0;
+    ctx.lineCap = 'round';
+    for (var vi = 0; vi < 5; vi++) {
+      var vx0 = rng() * CHUNK_SIZE;
+      var vy0 = rng() * CHUNK_SIZE;
+      ctx.beginPath();
+      ctx.moveTo(vx0, vy0);
+      for (var seg = 0; seg < 4; seg++) {
+        vx0 += (rng() - 0.5) * 180;
+        vy0 += (rng() - 0.5) * 180;
+        ctx.lineTo(vx0, vy0);
+      }
+      ctx.stroke();
+    }
+    // 细金箔星尘 + 美漫网点
+    ctx.fillStyle = 'rgba(255, 232, 163, 0.34)';
+    for (var sti = 0; sti < 28; sti++) {
+      var stx = rng() * CHUNK_SIZE, sty = rng() * CHUNK_SIZE, str = 1.0 + rng() * 1.6;
+      ctx.beginPath();
+      ctx.arc(stx, sty, str, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(245, 194, 66, 0.09)';
+    for (var dhy = 24; dhy < CHUNK_SIZE; dhy += 36) {
+      for (var dhx = 24; dhx < CHUNK_SIZE; dhx += 36) {
+        if ((dhx + dhy) % 72 === 0) {
+          ctx.beginPath();
+          ctx.arc(dhx, dhy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
 
     // 暗影版黑黄工业警戒边条
     var strip = 22;
@@ -1247,12 +1301,24 @@
     var pad = maxReach + baseR + 22;
     forOverlappingChunks(x - pad, y - pad, x + pad, y + pad, function (mctx, rctx, ox, oy) {
       rctx.save();
-      rctx.fillStyle = 'rgba(225, 29, 72, 0.72)';
       mctx.save();
       mctx.fillStyle = '#000000';
 
-      // 主多边形红边 + 黑色撕裂洞
+      // A+B 双层金缮+漫画撕裂边：先铺熔金裂隙外框，再叠猩红锐利切边，最后镂空透出曜石金缮底层！
       var k, pv, sp, sh, ca, sa2, px, py;
+      rctx.fillStyle = isBig ? 'rgba(245, 194, 66, 0.88)' : 'rgba(212, 162, 68, 0.78)';
+      rctx.beginPath();
+      for (k = 0; k < polyVerts.length; k++) {
+        pv = polyVerts[k];
+        var gx = pv.x + (pv.rx - pv.x) * 1.75;
+        var gy = pv.y + (pv.ry - pv.y) * 1.75;
+        if (k === 0) rctx.moveTo((gx - ox) * STAIN_SCALE, (gy - oy) * STAIN_SCALE);
+        else rctx.lineTo((gx - ox) * STAIN_SCALE, (gy - oy) * STAIN_SCALE);
+      }
+      rctx.closePath();
+      rctx.fill();
+
+      rctx.fillStyle = 'rgba(225, 29, 72, 0.80)';
       rctx.beginPath();
       for (k = 0; k < polyVerts.length; k++) {
         pv = polyVerts[k];
@@ -1545,9 +1611,7 @@
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 永久暗夜天窗：锐利猩红精边
-    ctx.strokeStyle = 'rgba(225, 29, 72, 0.85)';
-    ctx.lineWidth = 2.0;
+    // 永久暗夜天窗：A+B 金缮外边 + 猩红精边双层质感
     ctx.lineJoin = 'miter';
     for (i = 0; i < skyCraters.length; i++) {
       var cr = skyCraters[i];
@@ -1560,6 +1624,11 @@
         if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath();
+      ctx.strokeStyle = 'rgba(245, 194, 66, 0.85)';
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(225, 29, 72, 0.90)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
     }
     // 2.5s 愈合天幕刀痕微芒
@@ -1585,6 +1654,15 @@
   // ==================== 奇异博士魔法镜中世界（地图外侧 3D & 2D 统一渲染：克制低对比 + 反向视差眩晕感 + 绝不抢戏） ====================
   function drawMirrorMandala(ctx, cx, cy, baseR, rot, strokeMain, strokeSub) {
     var scales = [1.0, 0.72, 0.50, 0.31];
+    ctx.save();
+    ctx.translate(cx, cy);
+    // A+B 金缮星盘细环（赋予镜中世界建筑与神秘几何深度）
+    ctx.strokeStyle = 'rgba(212, 162, 68, 0.18)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 1.12, rot, rot + Math.PI * 1.65);
+    ctx.stroke();
+    ctx.restore();
     for (var i = 0; i < scales.length; i++) {
       var r = baseR * scales[i];
       var a = rot * (i % 2 === 0 ? 1 : -1.25) + i * 0.3927;
@@ -1592,9 +1670,8 @@
       ctx.translate(cx, cy);
       ctx.rotate(a);
       ctx.strokeStyle = i % 2 === 0 ? strokeMain : strokeSub;
-      ctx.lineWidth = i === 0 ? 1.15 : 0.9;
+      ctx.lineWidth = i === 0 ? 1.25 : 0.95;
       ctx.strokeRect(-r, -r, r * 2, r * 2);
-      // 内折镜面斜脊（埃舍尔式折纸感）
       if (i < 2) {
         ctx.beginPath();
         ctx.moveTo(-r, -r); ctx.lineTo(-r * 0.55, -r * 0.55);

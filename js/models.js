@@ -90,9 +90,14 @@
 
   function drawContactShadow(ctx, x, y, rx, ry, alpha) {
     ctx.save();
-    ctx.fillStyle = 'rgba(4, 6, 12, ' + (alpha != null ? alpha : 0.44) + ')';
+    // A+B 45° 建筑统一斜向软投影（让角色/敌兵/宝箱从平面中彻底立体浮起）
+    ctx.fillStyle = 'rgba(7, 10, 18, ' + ((alpha != null ? alpha : 0.40) * 0.65).toFixed(2) + ')';
     ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 4.5, y + 3.0, rx * 1.06, ry * 0.96, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(7, 10, 18, ' + ((alpha != null ? alpha : 0.40) * 0.50).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.78, ry * 0.74, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -1031,11 +1036,11 @@
     ctx.fillStyle = flash ? '#ffffff' : baseCol;
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
     if (!flash) {
-      // 晶体折射暗切面 + 锐白高光折线（SUPERHOT 低多边形玻璃质感）
+      // 晶体折射暗切面 + 锐白漫画二分高光折线（SUPERHOT × 潮酷漫感多面体）
       polyPath(ctx, [
         { x: r * 0.92, y: 0 },
         { x: r * 0.22, y: r * 0.72 },
@@ -1053,16 +1058,16 @@
       ctx.fillStyle = hiCol;
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.72, 0); ctx.lineTo(r * 0.82, 0);
+      ctx.moveTo(-r * 0.72, 0); ctx.lineTo(r * 0.84, 0);
       ctx.stroke();
 
-      // 精英黑金冠棱 + 灼白双目
+      // 精英金缮冠棱 + 灼白双目
       if (e.isElite) {
-        ctx.strokeStyle = '#ffd86b';
-        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = '#f5c242';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(r * 0.24, -r * 0.76); ctx.lineTo(r * 0.96, 0); ctx.lineTo(r * 0.24, r * 0.76);
         ctx.stroke();
@@ -1496,11 +1501,12 @@
     ctx.restore();
   };
 
-  // ==================== 2.5D 装甲轨道补给箱 ====================
+  // ==================== A+B：2.5D 纯白陶瓷 × 金缮曜石圣匣补给箱（随黑区畸变由白玉→金裂→猩红奇点演化！） ====================
   Models.drawChest = function (ctx, c, elapsed) {
     if (!c) return;
     var pulse = 0.65 + Math.sin((elapsed || 0) * 3.8 + c.x * 0.05) * 0.35;
     var openTime = (G.CFG.loot && G.CFG.loot.chestOpenTime) || 1.2;
+    var mT = c.mutTier || 0;
     var cine = G.DimCinema;
     var in2D = !!(cine && cine.isIn2DMode && cine.isIn2DMode());
     var inLane = !in2D || (cine.isPointIn2DLane && cine.isPointIn2DLane(c.y));
@@ -1511,58 +1517,76 @@
       cx = cp.x; cy = cp.y;
     }
 
+    var sideCol = mT >= 2 ? '#290c16' : (mT === 1 ? '#2c2214' : '#1b2436');
+    var topCol = mT >= 2 ? '#1a0c18' : (mT === 1 ? '#242029' : '#f4f7fb');
+    var hiCol = mT >= 2 ? '#ff2a4b' : (mT === 1 ? '#f5c242' : '#ffffff');
+    var trimCol = mT >= 2 ? '#ff2a4b' : '#e5b34b';
+    var gemCol = mT >= 3 ? '#fbbf24' : (mT === 2 ? '#ff2a4b' : (mT === 1 ? '#f59e0b' : '#0ea5e9'));
+
     ctx.save();
     if (in2D && !inLane) ctx.globalAlpha = 0.2;
     ctx.translate(cx, cy);
 
-    // 接地阴影
-    ctx.fillStyle = 'rgba(4, 6, 12, 0.48)';
+    // 45° 建筑立体斜投影
+    ctx.fillStyle = 'rgba(7, 10, 18, 0.26)';
     ctx.beginPath();
-    ctx.ellipse(0, 14, 21, 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(5, 15, 22, 9, 0.12, 0, Math.PI * 2);
     ctx.fill();
 
-    // 箱体侧面厚度
-    roundRectPath(ctx, -16, -4, 32, 18, 3.5);
-    ctx.fillStyle = '#2c2216';
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.1;
-    ctx.stroke();
-
-    // 箱盖顶面
-    roundRectPath(ctx, -16, -15, 32, 13, 3.5);
-    ctx.fillStyle = '#524024';
+    // 箱体侧面厚度（曜石暗面 + 漫画硬墨线）
+    roundRectPath(ctx, -17, -4, 34, 18, 3.5);
+    ctx.fillStyle = sideCol;
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // 受光切面与金色包角
-    ctx.fillStyle = '#6f5830';
-    ctx.fillRect(-13.5, -13, 27, 4);
-    ctx.fillStyle = '#e6b845';
-    ctx.fillRect(-16, -15, 5, 5);
-    ctx.fillRect(11, -15, 5, 5);
-    ctx.fillRect(-16, 9, 5, 5);
-    ctx.fillRect(11, 9, 5, 5);
+    // 箱盖顶面（白瓷/黑金曜石切面）
+    roundRectPath(ctx, -17, -15, 34, 13, 3.5);
+    ctx.fillStyle = topCol;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
 
-    // 中央锁扣与脉动提示灯
-    ctx.fillStyle = '#1b1d24';
-    ctx.fillRect(-5, -9, 10, 11);
-    ctx.fillStyle = 'rgba(255, 212, 90, ' + (0.65 + pulse * 0.35).toFixed(2) + ')';
-    ctx.fillRect(-3.2, -6.5, 6.4, 6);
+    // 顶面高光条 + 金缮/猩红包角
+    ctx.fillStyle = hiCol;
+    ctx.fillRect(-14, -13, 28, mT >= 2 ? 2.5 : 3.5);
+    ctx.fillStyle = trimCol;
+    ctx.fillRect(-17, -15, 5.5, 5.5);
+    ctx.fillRect(11.5, -15, 5.5, 5.5);
+    ctx.fillRect(-17, 8.5, 5.5, 5.5);
+    ctx.fillRect(11.5, 8.5, 5.5, 5.5);
+
+    // 黑区畸变金缮裂纹（1阶熔金裂痕 / 2-3阶猩红金裂）
+    if (mT >= 1) {
+      ctx.strokeStyle = mT >= 2 ? '#f5c242' : '#fbbf24';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -12); ctx.lineTo(-5, -8); ctx.lineTo(-8, -3);
+      ctx.moveTo(12, -12); ctx.lineTo(6, -7); ctx.lineTo(10, -2);
+      ctx.stroke();
+    }
+
+    // 中央硬墨锁扣 + 能量晶核
+    ctx.fillStyle = '#0a0d12';
+    ctx.fillRect(-5.5, -9.5, 11, 11.5);
+    ctx.fillStyle = gemCol;
+    ctx.globalAlpha = (in2D && !inLane ? 0.2 : 1) * (0.72 + pulse * 0.28);
+    ctx.fillRect(-3.4, -7, 6.8, 6.5);
+    ctx.globalAlpha = (in2D && !inLane) ? 0.2 : 1;
 
     // 开启进度环
     if (c.progress > 0) {
       var frac = clamp(c.progress / openTime, 0, 1);
-      ctx.lineWidth = 4.2;
-      ctx.strokeStyle = 'rgba(255, 212, 90, 0.22)';
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = 'rgba(245, 194, 66, 0.24)';
       ctx.beginPath();
-      ctx.arc(0, -1, 30, 0, Math.PI * 2);
+      ctx.arc(0, -1, 31, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = '#ffd45a';
+      ctx.strokeStyle = mT >= 2 ? '#ff2a4b' : '#f5c242';
       ctx.beginPath();
-      ctx.arc(0, -1, 30, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+      ctx.arc(0, -1, 31, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
       ctx.stroke();
     }
     ctx.restore();

@@ -517,6 +517,7 @@
       if (G.game.addShake) G.game.addShake(9);
       if (G.game.spawnParticles && p) G.game.spawnParticles(p.x, p.y, '#ffd166', 16, 260);
       if (G.game.spawnPlayerText) G.game.spawnPlayerText('斗牛擦身! +15盾 · 清CD', '#ffd166', 17);
+      if (G.JuiceVFX && G.JuiceVFX.spawnComicImpact && p) G.JuiceVFX.spawnComicImpact(p.x, p.y - 22, '破! PARRY!', '#f5c242', '#ff1e3c', 1.18);
     }
     if (G.SFX) G.SFX.play('grazeParry');
   }
@@ -1017,7 +1018,8 @@
       var barH = Math.round(vh * 0.105);
       if (_switchFx.active && _switchFx.dim === '1D') barH = Math.round(barH * Math.min(1, (1 - U.clamp(_switchFx.timer / _switchFx.maxTimer, 0, 1)) * 2.4));
       ctx.save(); ctx.fillStyle = INK; ctx.fillRect(0, 0, vw, barH); ctx.fillRect(0, vh - barH, vw, barH);
-      ctx.fillStyle = '#ff4d67'; ctx.fillRect(0, barH - 2, vw, 2); ctx.fillRect(0, vh - barH, vw, 2); ctx.restore();
+      ctx.fillStyle = '#f5c242'; ctx.fillRect(0, barH - 4, vw, 2); ctx.fillRect(0, vh - barH + 2, vw, 2);
+      ctx.fillStyle = '#ff2a4b'; ctx.fillRect(0, barH - 2, vw, 2); ctx.fillRect(0, vh - barH, vw, 2); ctx.restore();
     }
     if (_switchFx.active) {
       var sp = 1 - U.clamp(_switchFx.timer / Math.max(0.01, _switchFx.maxTimer), 0, 1), sa = 1 - sp, cx = vw * 0.5, cy = vh * 0.5;
