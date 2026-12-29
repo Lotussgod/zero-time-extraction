@@ -642,49 +642,86 @@
     if (!viewW || !viewH) return;
     var i;
 
-    // 0. SUPERHOT 时间冻结柔雾冰晶边晕（柔和渐隐霜蓝边缘 + 纤细四角精密标线，零生硬粗框）
+    // 0. A+B 标志性视觉亮点：SUPERHOT 静止读弹 = 「纵横宇宙漫画版画定格帧」（四角粗网点暗角 + 黑金取景框 + 移动瞬间炸开退场！）
     if (G.state === 'PLAYING' && G.TimeFlow && G.TimeFlow.getScale) {
       var tsNow = G.TimeFlow.getScale();
       if (tsNow < 0.36) {
         var fStrength = Math.max(0, Math.min(1, (0.36 - tsNow) / 0.31));
-        var mistDepth = 26;
-        var mAlpha = (0.14 * fStrength).toFixed(3);
+        var mistDepth = 44;
+        var mAlpha = (0.16 * fStrength).toFixed(3);
         ctx.save();
+        // 1. 电影级冷墨柔雾暗边
         var gTop = ctx.createLinearGradient(0, 0, 0, mistDepth);
-        gTop.addColorStop(0, 'rgba(56, 189, 248, ' + mAlpha + ')');
-        gTop.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = gTop;
-        ctx.fillRect(0, 0, viewW, mistDepth);
-
+        gTop.addColorStop(0, 'rgba(7, 10, 18, ' + mAlpha + ')');
+        gTop.addColorStop(1, 'rgba(7, 10, 18, 0)');
+        ctx.fillStyle = gTop; ctx.fillRect(0, 0, viewW, mistDepth);
         var gBot = ctx.createLinearGradient(0, viewH, 0, viewH - mistDepth);
-        gBot.addColorStop(0, 'rgba(56, 189, 248, ' + mAlpha + ')');
-        gBot.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = gBot;
-        ctx.fillRect(0, viewH - mistDepth, viewW, mistDepth);
-
+        gBot.addColorStop(0, 'rgba(7, 10, 18, ' + mAlpha + ')');
+        gBot.addColorStop(1, 'rgba(7, 10, 18, 0)');
+        ctx.fillStyle = gBot; ctx.fillRect(0, viewH - mistDepth, viewW, mistDepth);
         var gLeft = ctx.createLinearGradient(0, 0, mistDepth, 0);
-        gLeft.addColorStop(0, 'rgba(56, 189, 248, ' + mAlpha + ')');
-        gLeft.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = gLeft;
-        ctx.fillRect(0, 0, mistDepth, viewH);
-
+        gLeft.addColorStop(0, 'rgba(7, 10, 18, ' + mAlpha + ')');
+        gLeft.addColorStop(1, 'rgba(7, 10, 18, 0)');
+        ctx.fillStyle = gLeft; ctx.fillRect(0, 0, mistDepth, viewH);
         var gRight = ctx.createLinearGradient(viewW, 0, viewW - mistDepth, 0);
-        gRight.addColorStop(0, 'rgba(56, 189, 248, ' + mAlpha + ')');
-        gRight.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = gRight;
-        ctx.fillRect(viewW - mistDepth, 0, mistDepth, viewH);
+        gRight.addColorStop(0, 'rgba(7, 10, 18, ' + mAlpha + ')');
+        gRight.addColorStop(1, 'rgba(7, 10, 18, 0)');
+        ctx.fillStyle = gRight; ctx.fillRect(viewW - mistDepth, 0, mistDepth, viewH);
 
-        var bl = 22;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(2, 132, 199, ' + (0.48 * fStrength).toFixed(3) + ')';
-        ctx.lineWidth = 2;
+        // 2. 四角递减漫画印刷网点（严格 moveTo 分离每个圆点，绝不产生跨屏连线黑楔！）
+        var stepD = 16;
+        var spanD = 124;
+        ctx.fillStyle = 'rgba(7, 10, 18, ' + (0.28 * fStrength).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.moveTo(10, 10 + bl); ctx.lineTo(10, 10); ctx.lineTo(10 + bl, 10);
-        ctx.moveTo(viewW - 10 - bl, 10); ctx.lineTo(viewW - 10, 10); ctx.lineTo(viewW - 10, 10 + bl);
-        ctx.moveTo(10, viewH - 10 - bl); ctx.lineTo(10, viewH - 10); ctx.lineTo(10 + bl, viewH - 10);
-        ctx.moveTo(viewW - 10 - bl, viewH - 10); ctx.lineTo(viewW - 10, viewH - 10); ctx.lineTo(viewW - 10, viewH - 10 - bl);
+        for (var dy = 12; dy <= spanD; dy += stepD) {
+          for (var dx = 12; dx <= spanD - dy * 0.72; dx += stepD) {
+            var dr = Math.max(1.2, (1 - (dx + dy) / (spanD * 1.18)) * 4.2) * fStrength;
+            ctx.moveTo(dx + dr, dy);
+            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+            ctx.moveTo(viewW - dx + dr, dy);
+            ctx.arc(viewW - dx, dy, dr, 0, Math.PI * 2);
+            ctx.moveTo(dx + dr, viewH - dy);
+            ctx.arc(dx, viewH - dy, dr, 0, Math.PI * 2);
+            ctx.moveTo(viewW - dx + dr, viewH - dy);
+            ctx.arc(viewW - dx, viewH - dy, dr, 0, Math.PI * 2);
+          }
+        }
+        ctx.fill();
+
+        // 3. 四角粗硬墨 × 熔金双层漫画分镜取景框
+        var bl = 28;
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
+        ctx.strokeStyle = 'rgba(7, 10, 18, ' + (0.85 * fStrength).toFixed(3) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(8, 8 + bl); ctx.lineTo(8, 8); ctx.lineTo(8 + bl, 8);
+        ctx.moveTo(viewW - 8 - bl, 8); ctx.lineTo(viewW - 8, 8); ctx.lineTo(viewW - 8, 8 + bl);
+        ctx.moveTo(8, viewH - 8 - bl); ctx.lineTo(8, viewH - 8); ctx.lineTo(8 + bl, viewH - 8);
+        ctx.moveTo(viewW - 8 - bl, viewH - 8); ctx.lineTo(viewW - 8, viewH - 8); ctx.lineTo(viewW - 8, viewH - 8 - bl);
         ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(229, 174, 60, ' + (0.92 * fStrength).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 4. 底部居中极简黑金斜切水印「// TIME FROZEN //」
+        var stampW = 186;
+        var stampX = Math.round(viewW * 0.5 - stampW * 0.5);
+        var stampY = viewH - 26;
+        ctx.globalAlpha = 0.88 * fStrength;
+        ctx.fillStyle = '#070a12';
+        ctx.beginPath();
+        ctx.moveTo(stampX + 8, stampY); ctx.lineTo(stampX + stampW, stampY);
+        ctx.lineTo(stampX + stampW - 8, stampY + 18); ctx.lineTo(stampX, stampY + 18);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f5c242';
+        ctx.fillRect(stampX + 8, stampY, stampW - 14, 2);
+        ctx.font = 'italic 900 10.5px "Bahnschrift", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#faf6ee';
+        ctx.fillText('// TIME FROZEN · 静止读弹 //', viewW * 0.5, stampY + 10);
         ctx.restore();
       }
     }

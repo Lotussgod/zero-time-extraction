@@ -109,88 +109,101 @@
     ctx.restore();
   }
 
-  // A+B：纯白巨构三层真视差天幕 × 潮酷漫感网点（远景雾塔 + 中景立体白玉巨构 + 45°天窗光柱 + 地面倒影 + 撕裂露金缮暗渊！）
+  // A+B 颠覆级 2D 横版：纵横宇宙白玉金日巨城（暖象牙天幕 + 巨幅红金漫画网点旭日星盘 + 粗黑二分阴影白玉摩天楼 + 撕裂露黑金漆器夜空！）
   function drawSpiderVerseBackdrop(ctx, camX, viewW, viewH, alpha, clock) {
     var horizonY = viewH * 0.56;
-    var pxFar = (camX || 0) * 0.10;
+    var pxFar = (camX || 0) * 0.08;
     var pxMid = (camX || 0) * 0.24;
+    var t = clock || 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 1. 温润陶瓷白建筑天幕与抛光冷石地面
+    // 1. 暖象牙漫画原稿天幕 + 柔和冷石镜面地面
     var skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#f4f7fb');
-    skyGrad.addColorStop(1, '#e2e9f2');
+    skyGrad.addColorStop(0, '#fcf9f2');
+    skyGrad.addColorStop(1, '#ede5d5');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, viewW, horizonY);
 
     var flGrad = ctx.createLinearGradient(0, horizonY, 0, viewH);
-    flGrad.addColorStop(0, '#d5dee9');
-    flGrad.addColorStop(1, '#e6ecf4');
+    flGrad.addColorStop(0, '#dfd6c5');
+    flGrad.addColorStop(1, '#f4efe4');
     ctx.fillStyle = flGrad;
     ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
 
-    // 2. 45° 博物馆天窗柔和斜光带
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
-    var beamStep = 330;
-    var bx0 = -(((pxFar * 1.4) % beamStep) + beamStep) % beamStep;
+    // 2. 视觉炸点：巨幅红金漫画星盘旭日（带旋转金环 + 漫画斜切阴影面，一眼艺术海报级！）
+    var sunX = viewW * 0.52 - ((pxFar * 0.22) % 160);
+    var sunY = horizonY * 0.44;
+    var sunR = Math.min(viewW, viewH) * 0.19;
+    ctx.save();
+    ctx.translate(sunX, sunY);
+    ctx.fillStyle = '#e5ae3c';
+    ctx.beginPath(); ctx.arc(0, 0, sunR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#070a12'; ctx.lineWidth = 3.2; ctx.stroke();
+    // 日轮内侧猩红偏心弦月 + 旋转星盘细环
+    ctx.fillStyle = '#ff2a4b';
+    ctx.beginPath(); ctx.arc(sunR * 0.18, sunR * 0.08, sunR * 0.68, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#070a12'; ctx.lineWidth = 2.0; ctx.stroke();
+    ctx.rotate(t * 0.08);
+    ctx.strokeStyle = '#070a12'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, 0, sunR * 1.18, 0.2, Math.PI * 1.35); ctx.stroke();
+    ctx.strokeStyle = '#d49b2a'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, sunR * 1.28, -0.5, Math.PI * 0.72); ctx.stroke();
+    ctx.restore();
+
+    // 3. 大尺度 45° 漫画网点斜光带
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
+    var beamStep = 320;
+    var bx0 = -(((pxFar * 1.6) % beamStep) + beamStep) % beamStep;
     for (var bx = bx0 - beamStep; bx < viewW + beamStep; bx += beamStep) {
       ctx.beginPath();
-      ctx.moveTo(bx, 0);
-      ctx.lineTo(bx + 96, 0);
-      ctx.lineTo(bx - 76, horizonY);
-      ctx.lineTo(bx - 146, horizonY);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(bx, 0); ctx.lineTo(bx + 88, 0);
+      ctx.lineTo(bx - 76, horizonY); ctx.lineTo(bx - 144, horizonY);
+      ctx.closePath(); ctx.fill();
     }
 
-    // 3. 远景层（0.10x 视差）：淡雾巨构高塔 + 高架连廊 + 旋转金色细星环
-    var farStep = 240;
+    // 4. 远景层（0.08x 视差）：高对比暖灰巨构塔群 + 高架桥剪影
+    var farStep = 230;
     var fx0 = -((pxFar % farStep) + farStep) % farStep;
     for (var fx = fx0 - farStep; fx < viewW + farStep; fx += farStep) {
       var fIdx = Math.abs(Math.floor((fx + pxFar) / farStep));
-      var fH = 128 + (fIdx % 3) * 52;
-      var fW = 74 + (fIdx % 2) * 28;
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.52)';
+      var fH = 136 + (fIdx % 3) * 52;
+      var fW = 72 + (fIdx % 2) * 30;
+      ctx.fillStyle = '#dcd3c2';
       ctx.fillRect(fx, horizonY - fH, fW, fH);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
-      ctx.fillRect(fx, horizonY - fH, 12, fH);
-      if (fIdx % 2 === 0) {
-        ctx.strokeStyle = 'rgba(212, 162, 68, 0.24)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(fx + fW * 0.5, horizonY - fH - 22, 34, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.fillStyle = '#c8bdab';
+      ctx.fillRect(fx + fW - 14, horizonY - fH, 14, fH);
+      ctx.strokeStyle = 'rgba(11, 15, 26, 0.25)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(fx, horizonY - fH, fW, fH);
     }
 
-    // 4. 中景层（0.24x 视差）：带 2.5D 侧面厚度 + 硬墨线 + 金缮/猩红装饰条的纯白巨构建筑群 + 地面微倒影
-    var step = 200;
+    // 5. 中景层（0.24x 视差）：强黑白漫画二分阴影（亮象牙正面 + 纯黑曜石侧面 + 熔金/猩红巨幅海报条 + 粗硬墨描边）
+    var step = 196;
     var sx0 = -((pxMid % step) + step) % step;
     for (var x = sx0 - step; x < viewW + step; x += step) {
       var idx = Math.abs(Math.floor((x + pxMid) / step));
-      var bh = 80 + (idx % 4) * 42;
-      var bw = 58 + (idx % 3) * 18;
-      var bevel = 12;
+      var bh = 88 + (idx % 4) * 44;
+      var bw = 60 + (idx % 3) * 20;
+      var bevel = 16;
 
-      // 地面淡雾倒影
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
-      ctx.fillRect(x, horizonY + 3, bw + bevel, Math.min(72, bh * 0.42));
+      // 地面硬切倒影
+      ctx.fillStyle = 'rgba(11, 15, 26, 0.14)';
+      ctx.fillRect(x, horizonY + 3, bw + bevel, Math.min(68, bh * 0.42));
 
-      // 建筑右侧阴影立体面（2.5D 挤出）
-      ctx.fillStyle = '#cbd5e1';
+      // 右侧纯黑漫画暗面（2.5D 强烈明暗二分！）
+      ctx.fillStyle = '#0d111c';
       ctx.beginPath();
       ctx.moveTo(x + bw, horizonY - bh + 16);
       ctx.lineTo(x + bw + bevel, horizonY - bh + 22);
       ctx.lineTo(x + bw + bevel, horizonY);
       ctx.lineTo(x + bw, horizonY);
-      ctx.closePath();
-      ctx.fill();
+      ctx.closePath(); ctx.fill();
 
-      // 建筑正面纯白立面 + 漫画硬墨线
-      ctx.fillStyle = '#f8fafd';
-      ctx.strokeStyle = 'rgba(10, 13, 18, 0.36)';
-      ctx.lineWidth = 1.8;
+      // 正面暖象牙白玉立面 + 2.6px 漫画粗硬墨外框
+      ctx.fillStyle = '#fcfaf4';
+      ctx.strokeStyle = '#070a12';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(x, horizonY);
       ctx.lineTo(x, horizonY - bh);
@@ -198,41 +211,37 @@
       ctx.lineTo(x + bw, horizonY - bh + 16);
       ctx.lineTo(x + bw, horizonY);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
 
-      // 顶部白瓷高光 + 金缮/猩红/冰蓝竖向铭牌条
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + 2, horizonY - bh + 2, bw - 18, 4);
-      ctx.fillStyle = (idx % 3 === 0) ? '#e11d48' : (idx % 3 === 1 ? '#d4a244' : '#0ea5e9');
-      ctx.fillRect(x + 5, horizonY - bh + 8, 3.6, bh - 18);
-
-      // 极简建筑编号刻度
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-      ctx.fillRect(x + 14, horizonY - bh + 14, bw - 26, 2);
-      ctx.fillRect(x + 14, horizonY - bh + 21, (bw - 26) * 0.6, 2);
+      // 潮酷红金巨幅建筑装饰带
+      ctx.fillStyle = (idx % 3 === 0) ? '#ff2a4b' : (idx % 3 === 1 ? '#e5ae3c' : '#0d111c');
+      ctx.fillRect(x + 6, horizonY - bh + 10, 6, bh - 22);
+      ctx.fillStyle = '#070a12';
+      ctx.fillRect(x + 17, horizonY - bh + 14, bw - 28, 3);
+      ctx.fillRect(x + 17, horizonY - bh + 22, (bw - 28) * 0.55, 2.5);
     }
 
-    // 5. 极轻美漫印刷网点点缀顶部天幕（克制不抢主角）
-    var patLight = getHalftonePattern(ctx);
-    if (patLight) {
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.28;
-      ctx.fillStyle = patLight;
-      ctx.fillRect(0, 0, viewW, horizonY * 0.45);
-      ctx.restore();
+    // 6. 漫画印刷网点顶角叠层（清晰辨识纵横宇宙版画质感）
+    ctx.fillStyle = 'rgba(11, 15, 26, 0.12)';
+    for (var hy = 14; hy < horizonY * 0.34; hy += 18) {
+      var dotR = Math.max(1.2, 2.8 - (hy / (horizonY * 0.34)) * 1.6);
+      for (var hx = ((hy / 18) % 2) * 9; hx < viewW; hx += 18) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, dotR, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // 6. 硬墨 + 金缮 + 猩红三色精密地平线
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, horizonY - 2, viewW, 3);
-    ctx.fillStyle = '#d4a244';
-    ctx.fillRect(0, horizonY + 1, viewW, 1.5);
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.52)';
-    ctx.fillRect(0, horizonY + 2.5, viewW, 1.2);
+    // 7. 粗黑 + 熔金 + 猩红三层漫画地平线
+    ctx.fillStyle = '#070a12';
+    ctx.fillRect(0, horizonY - 3, viewW, 5);
+    ctx.fillStyle = '#e5ae3c';
+    ctx.fillRect(0, horizonY + 2, viewW, 2.5);
+    ctx.fillStyle = '#ff2a4b';
+    ctx.fillRect(0, horizonY + 4.5, viewW, 1.5);
     ctx.restore();
 
-    // 7. 2D 色彩剥夺撕裂层：通过矢量 clip 将金缮暗渊都市精准透出在击杀天窗与弹道刀缝内！
+    // 8. 2D 色彩剥夺撕裂层：击杀与弹道撕裂白玉天幕，透出纯黑熔金暗渊都市！
     if (G.Scene && G.Scene.has2DSkyTears && G.Scene.has2DSkyTears()) {
       ctx.save();
       ctx.beginPath();

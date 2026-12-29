@@ -784,26 +784,22 @@
     if (!hudRightEl) hudRightEl = document.querySelector('.hud-right');
     var topY = 76;
     if (hudRightEl) { var rect = hudRightEl.getBoundingClientRect(); if (rect && rect.bottom > 0) topY = Math.round(U.clamp(rect.bottom, 58, 92)) + 8; }
-    var rx = vw - size - edgePad, ry = topY, pulse = 0.55 + Math.abs(Math.sin((game.elapsed || 0) * 5.0)) * 0.45, rad = 14, pad = 8, inner = size - pad * 2;
+    var rx = vw - size - edgePad, ry = topY, pulse = 0.55 + Math.abs(Math.sin((game.elapsed || 0) * 5.0)) * 0.45, pad = 8, inner = size - pad * 2;
 
     ctx.save();
-    // 柔雾琉璃圆角战术雷达底盘（与纯白柔光 HUD 无缝融为一体）
-    ctx.beginPath();
-    ctx.moveTo(rx + rad, ry);
-    ctx.lineTo(rx + size - rad, ry);
-    ctx.quadraticCurveTo(rx + size, ry, rx + size, ry + rad);
-    ctx.lineTo(rx + size, ry + size - rad);
-    ctx.quadraticCurveTo(rx + size, ry + size, rx + size - rad, ry + size);
-    ctx.lineTo(rx + rad, ry + size);
-    ctx.quadraticCurveTo(rx, ry + size, rx, ry + size - rad);
-    ctx.lineTo(rx, ry + rad);
-    ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(252, 254, 255, 0.84)'; ctx.fill();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(24, 34, 52, 0.14)'; ctx.stroke();
+    // A+B 颠覆重绘：漫画硬墨偏移影 + 暖象牙/黑金方正战术板（彻底告别柔和圆角白框！）
+    ctx.fillStyle = '#070a12';
+    ctx.fillRect(rx + 4, ry + 4, size, size);
+    ctx.fillStyle = '#faf6ee';
+    ctx.fillRect(rx, ry, size, size);
+    ctx.lineWidth = 2.6; ctx.strokeStyle = '#070a12';
+    ctx.strokeRect(rx, ry, size, size);
+    // 顶部熔金金缮装饰细条
+    ctx.fillStyle = '#e5ae3c';
+    ctx.fillRect(rx + 2, ry + 2, size - 4, 3);
 
-    // 柔和 5x5 雾灰经纬格线
-    ctx.strokeStyle = 'rgba(24, 34, 52, 0.065)'; ctx.lineWidth = 1;
+    // 柔和 5x5 暖墨经纬格线
+    ctx.strokeStyle = 'rgba(11, 15, 26, 0.09)'; ctx.lineWidth = 1;
     for (var gi = 1; gi < 5; gi++) {
       var o = pad + (inner * gi) / 5;
       ctx.beginPath(); ctx.moveTo(rx + o, ry + pad); ctx.lineTo(rx + o, ry + size - pad); ctx.stroke();

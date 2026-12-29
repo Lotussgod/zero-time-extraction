@@ -178,120 +178,107 @@
     var isRoad = inHorizRoad || inVertRoad;
     var r = hash2(tx, ty, 11);
 
-    // 柔雾建筑石砖（柔和雾白混凝土 + 低疲劳微蓝灰调，让白色毛玻璃 HUD 与红晶敌人层次分明）
+    // A+B 颠覆重绘：暖象牙白玉雕塑殿堂地砖（告别旧冷灰蓝办公砖，全面转向高定白玉美术馆 + 漫画硬墨美学）
     var baseColor;
     if (isRoad) {
-      baseColor = r < 0.35 ? '#dce3ec' : r < 0.72 ? '#e0e7f0' : '#d9e0ea';
+      baseColor = r < 0.35 ? '#ede6d8' : r < 0.72 ? '#f1eadc' : '#e8e0d0';
     } else if (biome === 'cryo') {
-      baseColor = r < 0.35 ? '#e6edf6' : r < 0.72 ? '#e2eaf4' : '#eaf0f8';
+      baseColor = r < 0.35 ? '#f5f2eb' : r < 0.72 ? '#f0ede5' : '#f8f5ef';
     } else if (biome === 'xeno') {
-      baseColor = r < 0.35 ? '#e9e8f1' : r < 0.72 ? '#e4e3ed' : '#ecebf4';
+      baseColor = r < 0.35 ? '#f6f1ea' : r < 0.72 ? '#f1ebe2' : '#f9f5ef';
     } else if (biome === 'blast') {
-      baseColor = r < 0.35 ? '#ece8ea' : r < 0.72 ? '#e7e2e5' : '#efebed';
+      baseColor = r < 0.35 ? '#f7f1e8' : r < 0.72 ? '#f2ebe0' : '#faf5ee';
     } else if (biome === 'cargo') {
-      baseColor = r < 0.35 ? '#eaeae7' : r < 0.72 ? '#e5e5e1' : '#ededeb';
+      baseColor = r < 0.35 ? '#f5efe4' : r < 0.72 ? '#efe8db' : '#f8f3ea';
     } else {
-      baseColor = r < 0.3 ? '#e6ecf3' : r < 0.65 ? '#eaf0f6' : r < 0.9 ? '#e1e8f0' : '#edf2f8';
+      baseColor = r < 0.3 ? '#f6f2ea' : r < 0.65 ? '#f9f6f0' : r < 0.9 ? '#f1ece2' : '#fcf9f3';
     }
 
     ctx.fillStyle = baseColor;
     ctx.fillRect(lx, ly, TILE_SIZE, TILE_SIZE);
 
-    // 柔和极简建筑混凝土切面质感
-    var v2 = hash2(tx, ty, 23);
-    if (v2 > 0.45) {
-      ctx.fillStyle = isRoad ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.28)';
-      ctx.fillRect(lx + 4, ly + 4, TILE_SIZE - 8, 24);
+    // 极简大尺度白玉石板接缝（每 3 块 = 240px 形成粗建筑拼缝，其余仅留极浅石纹）
+    ctx.strokeStyle = 'rgba(15, 20, 34, 0.045)';
+    ctx.lineWidth = 1.0;
+    ctx.strokeRect(lx + 0.5, ly + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+    if (tx % 3 === 0) {
+      ctx.fillStyle = 'rgba(15, 20, 34, 0.14)';
+      ctx.fillRect(lx, ly, 1.5, TILE_SIZE);
+    }
+    if (ty % 3 === 0) {
+      ctx.fillStyle = 'rgba(15, 20, 34, 0.14)';
+      ctx.fillRect(lx, ly, TILE_SIZE, 1.5);
     }
 
-    // 极细建筑砖缝与受光白边
-    ctx.strokeStyle = 'rgba(24, 34, 52, 0.065)';
-    ctx.lineWidth = 1.0;
-    ctx.strokeRect(lx + 0.6, ly + 0.6, TILE_SIZE - 1.2, TILE_SIZE - 1.2);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(lx + 2, ly + TILE_SIZE - 2);
-    ctx.lineTo(lx + 2, ly + 2);
-    ctx.lineTo(lx + TILE_SIZE - 2, ly + 2);
-    ctx.stroke();
-
-    // 主轴干道极简建筑铆点与柔珊瑚导引线
+    // 主干道升级为「黑墨描边 × 熔金金缮双轨大道」
     if (isRoad) {
-      ctx.fillStyle = 'rgba(24, 34, 52, 0.10)';
-      ctx.fillRect(lx + 6, ly + 6, 2.5, 2.5);
-      ctx.fillRect(lx + TILE_SIZE - 8.5, ly + 6, 2.5, 2.5);
-      ctx.fillRect(lx + 6, ly + TILE_SIZE - 8.5, 2.5, 2.5);
-      ctx.fillRect(lx + TILE_SIZE - 8.5, ly + TILE_SIZE - 8.5, 2.5, 2.5);
-
-      if (inVertRoad && !inHorizRoad && Math.abs(wx + TILE_SIZE * 0.5 - cx) < 42 && (ty % 2 === 0)) {
-        ctx.fillStyle = 'rgba(212, 162, 68, 0.26)';
-        ctx.fillRect(lx + TILE_SIZE * 0.5 - 3, ly + 16, 6, 48);
-        ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
-        ctx.fillRect(lx + TILE_SIZE * 0.5 - 1, ly + 22, 2, 36);
-      } else if (inHorizRoad && !inVertRoad && Math.abs(wy + TILE_SIZE * 0.5 - cy) < 42 && (tx % 2 === 0)) {
-        ctx.fillStyle = 'rgba(212, 162, 68, 0.26)';
-        ctx.fillRect(lx + 16, ly + TILE_SIZE * 0.5 - 3, 48, 6);
-        ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
-        ctx.fillRect(lx + 22, ly + TILE_SIZE * 0.5 - 1, 36, 2);
+      if (inVertRoad && !inHorizRoad && Math.abs(wx + TILE_SIZE * 0.5 - cx) < 42) {
+        ctx.fillStyle = '#0b0f1a';
+        ctx.fillRect(lx + TILE_SIZE * 0.5 - 5, ly, 10, TILE_SIZE);
+        ctx.fillStyle = '#e5ae3c';
+        ctx.fillRect(lx + TILE_SIZE * 0.5 - 2.5, ly, 5, TILE_SIZE);
+        if (ty % 2 === 0) {
+          ctx.fillStyle = '#ff2a4b';
+          ctx.fillRect(lx + TILE_SIZE * 0.5 - 2.5, ly + 26, 5, 28);
+        }
+      } else if (inHorizRoad && !inVertRoad && Math.abs(wy + TILE_SIZE * 0.5 - cy) < 42) {
+        ctx.fillStyle = '#0b0f1a';
+        ctx.fillRect(lx, ly + TILE_SIZE * 0.5 - 5, TILE_SIZE, 10);
+        ctx.fillStyle = '#e5ae3c';
+        ctx.fillRect(lx, ly + TILE_SIZE * 0.5 - 2.5, TILE_SIZE, 5);
+        if (tx % 2 === 0) {
+          ctx.fillStyle = '#ff2a4b';
+          ctx.fillRect(lx + 26, ly + TILE_SIZE * 0.5 - 2.5, 28, 5);
+        }
       }
 
       if (inVertRoad && !inHorizRoad) {
         if (wx + TILE_SIZE * 0.5 < cx - 80) {
-          ctx.fillStyle = 'rgba(15, 23, 38, 0.12)';
-          ctx.fillRect(lx + 3, ly + 12, 4, 24);
-          ctx.fillRect(lx + 3, ly + 46, 4, 24);
+          ctx.fillStyle = '#0b0f1a';
+          ctx.fillRect(lx + 2, ly, 4, TILE_SIZE);
+          ctx.fillStyle = '#d49b2a';
+          ctx.fillRect(lx + 8, ly + 10, 2.5, 60);
         } else if (wx + TILE_SIZE * 0.5 > cx + 80) {
-          ctx.fillStyle = 'rgba(15, 23, 38, 0.12)';
-          ctx.fillRect(lx + TILE_SIZE - 7, ly + 12, 4, 24);
-          ctx.fillRect(lx + TILE_SIZE - 7, ly + 46, 4, 24);
+          ctx.fillStyle = '#0b0f1a';
+          ctx.fillRect(lx + TILE_SIZE - 6, ly, 4, TILE_SIZE);
+          ctx.fillStyle = '#d49b2a';
+          ctx.fillRect(lx + TILE_SIZE - 10.5, ly + 10, 2.5, 60);
         }
       } else if (inHorizRoad && !inVertRoad) {
         if (wy + TILE_SIZE * 0.5 < cy - 80) {
-          ctx.fillStyle = 'rgba(15, 23, 38, 0.12)';
-          ctx.fillRect(lx + 12, ly + 3, 24, 4);
-          ctx.fillRect(lx + 46, ly + 3, 24, 4);
+          ctx.fillStyle = '#0b0f1a';
+          ctx.fillRect(lx, ly + 2, TILE_SIZE, 4);
+          ctx.fillStyle = '#d49b2a';
+          ctx.fillRect(lx + 10, ly + 8, 60, 2.5);
         } else if (wy + TILE_SIZE * 0.5 > cy + 80) {
-          ctx.fillStyle = 'rgba(15, 23, 38, 0.12)';
-          ctx.fillRect(lx + 12, ly + TILE_SIZE - 7, 24, 4);
-          ctx.fillRect(lx + 46, ly + TILE_SIZE - 7, 24, 4);
+          ctx.fillStyle = '#0b0f1a';
+          ctx.fillRect(lx, ly + TILE_SIZE - 6, TILE_SIZE, 4);
+          ctx.fillStyle = '#d49b2a';
+          ctx.fillRect(lx + 10, ly + TILE_SIZE - 10.5, 60, 2.5);
         }
       }
     }
 
-    // 4x4 建筑板块十字准标
-    if (tx % 4 === 0 && ty % 4 === 0) {
-      ctx.fillStyle = 'rgba(15, 23, 38, 0.16)';
-      ctx.fillRect(lx - 1, ly - 1, 9, 2);
-      ctx.fillRect(lx - 1, ly - 1, 2, 9);
+    // 3x3 建筑大板交点：熔金+硬墨精密十字标
+    if (tx % 3 === 0 && ty % 3 === 0) {
+      ctx.fillStyle = '#0b0f1a';
+      ctx.fillRect(lx - 1, ly - 1, 10, 2.4);
+      ctx.fillRect(lx - 1, ly - 1, 2.4, 10);
+      ctx.fillStyle = '#d49b2a';
+      ctx.fillRect(lx + 1, ly + 1, 4, 4);
     }
 
-    // 极简银灰通风栅格
-    var vGrate = hash2(tx, ty, 37);
-    if (vGrate > 0.945 && !inHorizRoad && !inVertRoad) {
-      ctx.fillStyle = '#d4dce7';
-      ctx.fillRect(lx + 16, ly + 20, 48, 40);
-      ctx.strokeStyle = 'rgba(15, 23, 38, 0.18)';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(lx + 16, ly + 20, 48, 40);
-      ctx.fillStyle = '#eef2f7';
-      for (var gi = 0; gi < 5; gi++) {
-        ctx.fillRect(lx + 21, ly + 24 + gi * 7, 38, 3);
-      }
-    }
-
-    // 极细建筑几何裂纹
+    // 随机金缮细裂纹（白玉地砖自带高定金箔镶嵌线，辨识度极强！）
     var vCrack = hash2(tx, ty, 53);
-    if (vCrack > 0.91) {
-      ctx.strokeStyle = 'rgba(15, 23, 38, 0.11)';
-      ctx.lineWidth = 1.1;
-      var sx = lx + 14 + v2 * 44;
-      var sy = ly + 16 + r * 36;
+    if (vCrack > 0.87 && !isRoad) {
+      ctx.strokeStyle = 'rgba(212, 155, 42, 0.52)';
+      ctx.lineWidth = 1.6;
+      var sx = lx + 12 + hash2(tx, ty, 23) * 44;
+      var sy = ly + 14 + r * 36;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + (vCrack > 0.95 ? 18 : -16), sy + 12);
-      ctx.lineTo(sx + (vCrack > 0.95 ? 28 : -24), sy + 24);
+      ctx.lineTo(sx + (vCrack > 0.93 ? 22 : -18), sy + 14);
+      ctx.lineTo(sx + (vCrack > 0.93 ? 34 : -26), sy + 28);
       ctx.stroke();
     }
   }
@@ -404,68 +391,88 @@
     ctx.restore();
   }
 
-  // 中央收容枢纽（极简赛博纯白八角几何平台 · SUPERHOT ZERO TIME）
+  // 中央收容枢纽：颠覆重绘为「黑曜石 × 熔金日晷星盘圣坛」（一进游戏第一帧的绝对视觉地标！）
   function drawCenterHub(ctx, cx, cy) {
     ctx.save();
     ctx.translate(cx, cy);
 
-    var outer = regularPolyPts(0, 0, 238, 8, Math.PI / 8);
+    // 1. 45° 巨构日晷偏影（漫画硬黑偏移影 + 网点裙边）
+    var shadowOct = regularPolyPts(10, 10, 244, 8, Math.PI / 8);
+    drawPoly(ctx, shadowOct);
+    ctx.fillStyle = 'rgba(11, 15, 26, 0.16)';
+    ctx.fill();
+
+    // 2. 外圈：纯黑曜石硬墨圣坛环（与暖象牙白玉大厅形成强烈雕塑级黑白金反差！）
+    var outer = regularPolyPts(0, 0, 240, 8, Math.PI / 8);
     drawPoly(ctx, outer);
-    ctx.fillStyle = '#f8fafd';
+    ctx.fillStyle = '#0d111c';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(15, 23, 38, 0.22)';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#e5ae3c';
+    ctx.lineWidth = 3.6;
     ctx.stroke();
 
-    var inner = regularPolyPts(0, 0, 198, 8, Math.PI / 8);
+    // 3. 中圈：象牙白玉内嵌祭坛（带金缮放射刻度）
+    var inner = regularPolyPts(0, 0, 200, 8, Math.PI / 8);
     drawPoly(ctx, inner);
-    ctx.fillStyle = '#e7edf5';
+    ctx.fillStyle = '#faf6ee';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 30, 60, 0.26)';
-    ctx.lineWidth = 2.0;
+    ctx.strokeStyle = '#070a12';
+    ctx.lineWidth = 3.2;
     ctx.stroke();
 
-    for (var i = 0; i < 4; i++) {
-      ctx.save();
-      ctx.rotate((Math.PI * 0.5) * i);
-      ctx.fillStyle = '#dce4ef';
-      ctx.fillRect(-14, -238, 28, 88);
-      ctx.fillStyle = 'rgba(255, 30, 60, 0.24)';
-      ctx.fillRect(-2, -232, 4, 78);
-      ctx.restore();
+    // 4. 24 根日晷放射刻度（四正方为粗红金轴）
+    for (var ti = 0; ti < 24; ti++) {
+      var ta = (Math.PI * 2 * ti) / 24;
+      var isMajor = (ti % 6 === 0);
+      var r0 = isMajor ? 116 : 168;
+      var r1 = 194;
+      ctx.strokeStyle = isMajor ? '#ff2a4b' : (ti % 2 === 0 ? '#d49b2a' : 'rgba(11, 15, 26, 0.28)');
+      ctx.lineWidth = isMajor ? 4.5 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ta) * r0, Math.sin(ta) * r0);
+      ctx.lineTo(Math.cos(ta) * r1, Math.sin(ta) * r1);
+      ctx.stroke();
     }
 
-    ctx.strokeStyle = 'rgba(15, 23, 38, 0.14)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, 122, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, 0, Math.PI * 2);
-    ctx.stroke();
+    // 5. 内层星盘双环 + 中心黑金准星
+    ctx.strokeStyle = '#0b0f1a';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 0, 128, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#d49b2a';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 30, 60, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-26, 0); ctx.lineTo(-10, 0);
-    ctx.moveTo(10, 0); ctx.lineTo(26, 0);
-    ctx.moveTo(0, -26); ctx.lineTo(0, -10);
-    ctx.moveTo(0, 10); ctx.lineTo(0, 26);
-    ctx.stroke();
+    // 漫画印刷网点装饰弧（左下象限，瞬间赋予纵横宇宙手绘版画质感）
+    ctx.fillStyle = 'rgba(11, 15, 26, 0.14)';
+    for (var dr = 86; dr <= 122; dr += 11) {
+      for (var da = Math.PI * 0.58; da <= Math.PI * 0.94; da += 0.11) {
+        ctx.beginPath();
+        ctx.arc(Math.cos(da) * dr, Math.sin(da) * dr, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
-    ctx.fillStyle = 'rgba(15, 23, 38, 0.22)';
-    ctx.font = '900 13px "Segoe UI", sans-serif';
+    // 中心黑曜石红芯标靶
+    ctx.fillStyle = '#0b0f1a';
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#e5ae3c'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#ff2a4b';
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+
+    // 超大先锋杂志感排版地标文字
+    ctx.fillStyle = '#0b0f1a';
+    ctx.font = 'italic 900 16px "Bahnschrift", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SECTOR 00 // ZERO TIME PROTOCOL', 0, 158);
-    ctx.fillStyle = 'rgba(255, 30, 60, 0.28)';
-    ctx.font = '800 11px "Segoe UI", sans-serif';
-    ctx.fillText('TIME MOVES ONLY WHEN YOU MOVE', 0, -148);
+    ctx.fillText('ZERO TIME // 00', 0, 156);
+    ctx.fillStyle = '#e11d48';
+    ctx.font = 'italic 900 11.5px "Bahnschrift", "Segoe UI", sans-serif';
+    ctx.fillText('MOVE = TIME  ·  BREAK THE DIMENSION', 0, -144);
     ctx.restore();
   }
 
-  // 分块边缘的纯白猩红收容警戒条
+  // 分块边缘的黑曜石 × 熔金 × 猩红漫画警戒边界
   function drawHazardStrips(ctx, cx, cy, worldW, worldH) {
-    var strip = 22;
+    var strip = 26;
     var ox = cx * CHUNK_SIZE;
     var oy = cy * CHUNK_SIZE;
     var drawBar = function (bx, by, bw, bh) {
@@ -473,15 +480,15 @@
       ctx.beginPath();
       ctx.rect(bx, by, bw, bh);
       ctx.clip();
-      ctx.fillStyle = '#f8fafd';
+      ctx.fillStyle = '#0b0f1a';
       ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = 'rgba(255, 30, 60, 0.72)';
-      var step = 28;
+      var step = 30;
       for (var i = -bh; i < bw + bh; i += step) {
+        ctx.fillStyle = (Math.floor(i / step) % 2 === 0) ? '#e5ae3c' : '#ff2a4b';
         ctx.beginPath();
         ctx.moveTo(bx + i, by + bh);
-        ctx.lineTo(bx + i + 12, by + bh);
-        ctx.lineTo(bx + i + 12 + bh, by);
+        ctx.lineTo(bx + i + 13, by + bh);
+        ctx.lineTo(bx + i + 13 + bh, by);
         ctx.lineTo(bx + i + bh, by);
         ctx.closePath();
         ctx.fill();
@@ -569,15 +576,40 @@
     var isCenter = (cx === 1 && cy === 1);
     var rng = makeRng(cx * 97 + cy * 313 + 7);
 
-    // 扇区极简建筑编号水印
+    // 扇区极简建筑编号水印 + 蜘蛛侠纵横宇宙式「大尺度斜切漫画网点建筑巨影」！
     var sectorLabel = 'SEC-' + ROW_LABELS[cy] + (cx + 1);
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 38, 0.09)';
-    ctx.font = '900 32px "Segoe UI", sans-serif';
+    // 1. 斜切 35° 建筑采光巨影（冷蓝灰阴影面 + 清晰可见的漫画 Ben-Day 网点）
+    ctx.beginPath();
+    ctx.moveTo(0, CHUNK_SIZE * 0.62);
+    ctx.lineTo(CHUNK_SIZE * 0.56, 0);
+    ctx.lineTo(CHUNK_SIZE * 0.88, 0);
+    ctx.lineTo(CHUNK_SIZE * 0.24, CHUNK_SIZE);
+    ctx.lineTo(0, CHUNK_SIZE);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(24, 34, 58, 0.065)';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(15, 22, 40, 0.11)';
+    for (var sy = 10; sy < CHUNK_SIZE; sy += 22) {
+      for (var sx = ((sy / 22) % 2) * 11; sx < CHUNK_SIZE; sx += 22) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 2. 杂志感大字号斜体扇区徽标 + 黑金下划线
+    ctx.fillStyle = 'rgba(11, 15, 26, 0.14)';
+    ctx.font = 'italic 900 44px "Bahnschrift", "Segoe UI", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(sectorLabel, 34, CHUNK_SIZE - 42);
-    ctx.fillStyle = 'rgba(255, 30, 60, 0.16)';
-    ctx.fillRect(34, CHUNK_SIZE - 34, 112, 3);
+    ctx.fillText(sectorLabel, 30, CHUNK_SIZE - 42);
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(32, CHUNK_SIZE - 32, 92, 4);
+    ctx.fillStyle = '#e5ae3c';
+    ctx.fillRect(124, CHUNK_SIZE - 32, 44, 4);
     ctx.restore();
 
     if (isCenter) {
@@ -875,37 +907,40 @@
       ctx.restore();
     }
 
-    // A+B 金缮暗渊底层：曜石星穹 + 熔金裂纹脉络 + 复古美漫印刷网点（撕裂纯白地板后呈现艺术级反差！）
+    // A+B 极致黑金漆器暗渊底层：深黑曜石漆底 + 高亮度熔金金缮断层 + 品红/青漫画网点星云（与暖象牙白地形成核弹级视觉反差！）
     ctx.save();
-    ctx.strokeStyle = 'rgba(245, 194, 66, 0.44)';
-    ctx.lineWidth = 2.0;
+    ctx.fillStyle = 'rgba(5, 7, 14, 0.62)';
+    ctx.fillRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
+    // 粗细双层熔金金缮大脉络
     ctx.lineCap = 'round';
-    for (var vi = 0; vi < 5; vi++) {
+    for (var vi = 0; vi < 7; vi++) {
       var vx0 = rng() * CHUNK_SIZE;
       var vy0 = rng() * CHUNK_SIZE;
-      ctx.beginPath();
-      ctx.moveTo(vx0, vy0);
+      var ptsV = [{ x: vx0, y: vy0 }];
       for (var seg = 0; seg < 4; seg++) {
-        vx0 += (rng() - 0.5) * 180;
-        vy0 += (rng() - 0.5) * 180;
-        ctx.lineTo(vx0, vy0);
+        vx0 += (rng() - 0.5) * 210;
+        vy0 += (rng() - 0.5) * 210;
+        ptsV.push({ x: vx0, y: vy0 });
+      }
+      ctx.strokeStyle = 'rgba(255, 209, 71, 0.34)';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      for (var pi2 = 0; pi2 < ptsV.length; pi2++) {
+        if (pi2 === 0) ctx.moveTo(ptsV[pi2].x, ptsV[pi2].y);
+        else ctx.lineTo(ptsV[pi2].x, ptsV[pi2].y);
       }
       ctx.stroke();
+      ctx.strokeStyle = '#ffd147';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
     }
-    // 细金箔星尘 + 美漫网点
-    ctx.fillStyle = 'rgba(255, 232, 163, 0.34)';
-    for (var sti = 0; sti < 28; sti++) {
-      var stx = rng() * CHUNK_SIZE, sty = rng() * CHUNK_SIZE, str = 1.0 + rng() * 1.6;
-      ctx.beginPath();
-      ctx.arc(stx, sty, str, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(245, 194, 66, 0.09)';
-    for (var dhy = 24; dhy < CHUNK_SIZE; dhy += 36) {
-      for (var dhx = 24; dhx < CHUNK_SIZE; dhx += 36) {
-        if ((dhx + dhy) % 72 === 0) {
+    // 漫画网点星海（金/品红交替）
+    for (var dhy = 18; dhy < CHUNK_SIZE; dhy += 26) {
+      for (var dhx = 18; dhx < CHUNK_SIZE; dhx += 26) {
+        if ((dhx + dhy) % 52 === 0) {
+          ctx.fillStyle = (dhx % 52 === 0) ? 'rgba(255, 209, 71, 0.24)' : 'rgba(255, 42, 75, 0.22)';
           ctx.beginPath();
-          ctx.arc(dhx, dhy, 1.8, 0, Math.PI * 2);
+          ctx.arc(dhx, dhy, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }

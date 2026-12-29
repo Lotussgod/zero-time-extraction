@@ -639,7 +639,7 @@
     ctx.save();
     if (cinePitch < 0.999) ctx.globalAlpha = cinePitch;
 
-    // 2.5D 可破坏合金掩体柱
+    // A+B 颠覆重绘：2.5D 黑曜石底座 × 暖象牙白玉顶面 × 金缮菱印雕塑掩体柱（告别白灰平面圈！）
     for (var i = 0; i < st.pillars.length; i++) {
       var p = st.pillars[i];
       if (p.dead) continue;
@@ -650,39 +650,52 @@
 
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.fillStyle = 'rgba(15, 23, 38, 0.16)';
-      ctx.beginPath(); ctx.ellipse(4, r * 0.62, r * 1.18, r * 0.64, 0, 0, Math.PI * 2); ctx.fill();
-      traceOct(ctx, r, 7);
-      ctx.fillStyle = flash ? '#ff1e3c' : '#c6d0de'; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
-      traceOct(ctx, r, 0);
-      ctx.fillStyle = flash ? '#ffffff' : '#f8fafd'; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+      // 45° 长建筑硬黑偏影
+      ctx.fillStyle = 'rgba(11, 15, 26, 0.24)';
+      ctx.beginPath(); ctx.ellipse(11, r * 0.65 + 4, r * 1.22, r * 0.68, 0.16, 0, Math.PI * 2); ctx.fill();
+      // 立体深黑曜石柱身厚度（高反差 2.5D 拔地而起！）
+      traceOct(ctx, r, 12);
+      ctx.fillStyle = flash ? '#ff2a4b' : '#0d111c'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.0; ctx.stroke();
+      // 柱身熔金竖向金缮镶边
       if (!flash) {
-        traceOct(ctx, r * 0.66, -1);
-        ctx.fillStyle = '#e7edf5'; ctx.fill();
-        ctx.strokeStyle = 'rgba(15, 23, 38, 0.26)'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = '#ff1e3c';
-        ctx.fillRect(-r * 0.42, -2.5, r * 0.84, 5);
+        ctx.fillStyle = '#e5ae3c';
+        ctx.fillRect(-r * 0.42, 4, 4, 9);
+        ctx.fillRect(r * 0.36, 4, 4, 9);
+      }
+      // 顶面暖象牙白玉雕塑冠 + 粗硬墨描边
+      traceOct(ctx, r, -2);
+      ctx.fillStyle = flash ? '#ffffff' : '#faf6ee'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.0; ctx.stroke();
+      if (!flash) {
+        traceOct(ctx, r * 0.66, -2);
+        ctx.fillStyle = '#0d111c'; ctx.fill();
+        ctx.strokeStyle = '#e5ae3c'; ctx.lineWidth = 2.0; ctx.stroke();
+        // 中央猩红-金双色菱印核心
+        ctx.fillStyle = '#ff2a4b';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.36 - 2); ctx.lineTo(r * 0.34, -2);
+        ctx.lineTo(0, r * 0.36 - 2); ctx.lineTo(-r * 0.34, -2);
+        ctx.closePath(); ctx.fill();
         if (ratio < 0.65) {
-          ctx.strokeStyle = INK; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-10, -12); ctx.lineTo(-2, -2); ctx.lineTo(8, -6); ctx.stroke();
+          ctx.strokeStyle = '#ffd147'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(-2, -3); ctx.lineTo(10, -8); ctx.stroke();
         }
         if (ratio < 0.35) {
-          ctx.strokeStyle = '#ff1e3c'; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.moveTo(10, 12); ctx.lineTo(1, 2); ctx.lineTo(-12, 8); ctx.stroke();
+          ctx.strokeStyle = '#ff2a4b'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(1, 0); ctx.lineTo(-14, 7); ctx.stroke();
         }
       }
       if (ratio < 0.99) {
-        var bw = 36;
-        ctx.fillStyle = 'rgba(7, 10, 18, 0.82)'; ctx.fillRect(-bw * 0.5, -r - 12, bw, 5);
-        ctx.fillStyle = ratio < 0.35 ? '#ff6e1f' : '#89a8cc';
-        ctx.fillRect(-bw * 0.5 + 1, -r - 11, (bw - 2) * ratio, 3);
+        var bw = 38;
+        ctx.fillStyle = '#070a12'; ctx.fillRect(-bw * 0.5, -r - 16, bw, 6);
+        ctx.fillStyle = ratio < 0.35 ? '#ff2a4b' : '#e5ae3c';
+        ctx.fillRect(-bw * 0.5 + 1.5, -r - 14.5, (bw - 3) * ratio, 3);
       }
       ctx.restore();
     }
 
-    // 动态可破坏木板掩体（WOOD：严禁烤进静态 chunkCache，带板缝/裂纹）
+    // 动态可破坏木板掩体（A+B 曜石底座 + 暖白玉横梁 + 熔金卯钉）
     for (var wi = 0; wi < st.woods.length; wi++) {
       var wd = st.woods[wi];
       if (wd.dead) continue;
@@ -691,29 +704,27 @@
       var wFlash = wd.hitFlash > 0;
       ctx.save();
       ctx.translate(wd.x, wd.y);
-      ctx.fillStyle = 'rgba(15, 23, 38, 0.14)';
-      ctx.fillRect(-32, 7, 68, 12);
-      ctx.fillStyle = wFlash ? '#ff1e3c' : '#c0cad8';
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-      ctx.fillRect(-34, -4, 68, 16); ctx.strokeRect(-34, -4, 68, 16);
-      ctx.fillStyle = wFlash ? '#ffffff' : '#f4f7fb';
-      ctx.fillRect(-34, -14, 68, 14); ctx.strokeRect(-34, -14, 68, 14);
+      ctx.fillStyle = 'rgba(11, 15, 26, 0.22)';
+      ctx.fillRect(-26, 9, 70, 12);
+      ctx.fillStyle = wFlash ? '#ff2a4b' : '#0d111c';
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
+      ctx.fillRect(-34, -3, 68, 17); ctx.strokeRect(-34, -3, 68, 17);
+      ctx.fillStyle = wFlash ? '#ffffff' : '#faf6ee';
+      ctx.fillRect(-34, -15, 68, 14); ctx.strokeRect(-34, -15, 68, 14);
       if (!wFlash) {
-        ctx.strokeStyle = 'rgba(15, 23, 38, 0.25)'; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.moveTo(-32, -7); ctx.lineTo(32, -7); ctx.moveTo(-12, -13); ctx.lineTo(-12, 0); ctx.moveTo(12, -13); ctx.lineTo(12, 0); ctx.stroke();
+        ctx.fillStyle = '#e5ae3c';
+        ctx.fillRect(-32, -13, 64, 3);
+        ctx.fillStyle = '#0d111c';
+        ctx.fillRect(-14, -14, 3, 12); ctx.fillRect(11, -14, 3, 12);
         if (wRatio < 0.65) {
-          ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.moveTo(-18, -13); ctx.lineTo(-10, -4); ctx.lineTo(-14, 6); ctx.stroke();
-        }
-        if (wRatio < 0.35) {
-          ctx.strokeStyle = '#ff1e3c'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(14, -13); ctx.lineTo(6, -2); ctx.lineTo(16, 10); ctx.stroke();
+          ctx.strokeStyle = '#ff2a4b'; ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(-10, -4); ctx.lineTo(-14, 6); ctx.stroke();
         }
       }
       if (wRatio < 0.99) {
-        ctx.fillStyle = 'rgba(7, 10, 18, 0.82)'; ctx.fillRect(-20, -24, 40, 5);
-        ctx.fillStyle = wRatio < 0.35 ? '#ff6e1f' : '#e0a960';
-        ctx.fillRect(-19, -23, 38 * wRatio, 3);
+        ctx.fillStyle = '#070a12'; ctx.fillRect(-20, -25, 40, 5);
+        ctx.fillStyle = wRatio < 0.35 ? '#ff2a4b' : '#e5ae3c';
+        ctx.fillRect(-19, -24, 38 * wRatio, 3);
       }
       ctx.restore();
     }

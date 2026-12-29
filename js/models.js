@@ -1592,41 +1592,43 @@
     ctx.restore();
   };
 
-  // ==================== 分英雄冲刺剪影残影 ====================
+  // ==================== A+B 蜘蛛侠纵横宇宙式 CMYK 双色错位冲刺残影 ====================
   Models.drawAfterimage = function (ctx, af) {
     if (!af) return;
     var t = clamp(af.life / Math.max(0.001, af.maxLife), 0, 1);
     var heroId = af.heroId || 'rifleman';
-    var hc = HERO_COLORS[heroId] || HERO_COLORS.rifleman;
     var r = af.radius || 16;
+    var off = 3.5 * t + 1.5;
 
     ctx.save();
     ctx.translate(af.x, af.y);
-    ctx.globalAlpha = t * 0.44;
-    ctx.fillStyle = hc.main;
-
-    // 速度拖尾楔
-    ctx.save();
-    ctx.rotate(af.angle || 0);
-    tri3(ctx, -r * 1.15, 0, 0, -r * 0.72, 0, r * 0.72);
-    ctx.fill();
-    ctx.restore();
-
-    if (heroId === 'commando') {
-      roundRectPath(ctx, -r * 1.05, -r * 0.65, r * 2.1, r * 1.3, 6);
+    var drawSilhouette = function (ox, oy, col, alpha) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = col;
+      ctx.save();
+      ctx.rotate(af.angle || 0);
+      tri3(ctx, -r * 1.25, 0, 0, -r * 0.78, 0, r * 0.78);
       ctx.fill();
-    } else if (heroId === 'archer') {
-      quad4(ctx, 0, -r * 1.05, r * 0.85, r * 0.35, 0, r * 0.9, -r * 0.85, r * 0.35);
-      ctx.fill();
-    } else if (heroId === 'sentry') {
-      ctx.fillStyle = hc.trim;
-      quad4(ctx, 0, -r * 1.15, r * 0.9, 0, 0, r * 0.95, -r * 0.9, 0);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(0, 0, r * (0.85 + 0.12 * t), 0, Math.PI * 2);
-      ctx.fill();
-    }
+      ctx.restore();
+      if (heroId === 'commando') {
+        roundRectPath(ctx, -r * 1.05, -r * 0.65, r * 2.1, r * 1.3, 4);
+        ctx.fill();
+      } else if (heroId === 'archer' || heroId === 'sentry') {
+        quad4(ctx, 0, -r * 1.15, r * 0.9, 0, 0, r * 0.95, -r * 0.9, 0);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (0.85 + 0.12 * t), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    // 纵横宇宙青/红印刷色差双影 + 黑金核心
+    drawSilhouette(-off, -off * 0.5, '#00e5ff', t * 0.48);
+    drawSilhouette(off, off * 0.5, '#ff2a4b', t * 0.48);
+    drawSilhouette(0, 0, '#0b0f1a', t * 0.34);
     ctx.restore();
   };
 
