@@ -5876,7 +5876,6 @@ body.in-lobby .m15-belt-hud { display: none; }
 #hud.pure-superhot-hud #dim-hud-counter,
 #hud.pure-superhot-hud #dim-ult-row,
 #hud.pure-superhot-hud .dim-ult-bg,
-#hud.pure-superhot-hud .m15-belt-hud,
 #controls-hint {
   display: none !important;
 }
@@ -6809,12 +6808,41 @@ body.in-lobby .m15-belt-hud { display: none; }
   display: none !important;
 }
 #hud.pure-superhot-hud .dock-actions {
+  display: flex !important;
+  flex: 0 0 112px;
+  min-width: 108px;
+  justify-content: center;
+  align-items: center;
+}
+#hud.pure-superhot-hud .dock-actions #tactical-hud {
   display: none !important;
 }
+#hud.pure-superhot-hud .dock-actions .m15-belt-hud {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+#hud.pure-superhot-hud .dock-actions .belt-slot {
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+  background: #070a12;
+  color: #6ef7c8;
+  border: 2px solid #22c55e;
+  box-shadow: 3px 3px 0 #070a12;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#hud.pure-superhot-hud .dock-actions .belt-slot:not(.is-filled) {
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.35);
+}
 #hud.pure-superhot-hud .dock-hp-panel {
-  min-width: 224px;
-  width: 232px;
-  padding: 11px 15px;
+  min-width: 326px;
+  width: 336px;
+  padding: 10px 12px;
 }
 
 /* 第 3 刀：军械库大厅极速瘦身 — 只留顶栏 + 4 干员立绘卡 + 居中难度/开战浮岛 */

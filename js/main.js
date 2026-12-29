@@ -1022,7 +1022,7 @@
       return;
     }
     if (e.code === 'Digit4' && !e.repeat) {
-      if (!isPureMode() && G.state === 'PLAYING' && G.M15 && G.M15.useBeltSlot) G.M15.useBeltSlot(0);
+      if (G.state === 'PLAYING' && G.M15 && G.M15.useBeltSlot) G.M15.useBeltSlot(0);
       return;
     }
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
