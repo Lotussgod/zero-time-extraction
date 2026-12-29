@@ -12,10 +12,11 @@
   var PILLAR_BASE_HP = 240;
   var BARREL_HP = 28;
   var WOOD_HP = 90;
-  var EXPLOSION_R = 175;
-  var CHAIN_DELAY = 0.12;
+  var EXPLOSION_R = 185;
+  var CHAIN_DELAY = 0.14;
   var INSET = 220;
-  var TRAP_COOLDOWN = 0.45;
+  var TRAP_COOLDOWN = 0.85;
+  var ENEMY_TRAP_CD = 0.55;
   var nextCoverId = 1;
 
   var st = {
@@ -63,6 +64,12 @@
     for (var bi = 0; bi < st.barrels.length; bi++) {
       if (U.dist(x, y, st.barrels[bi].x, st.barrels[bi].y) < Math.min(selfGap, 170)) return false;
     }
+    for (var wi = 0; wi < st.woods.length; wi++) {
+      if (U.dist(x, y, st.woods[wi].x, st.woods[wi].y) < Math.min(selfGap, 140)) return false;
+    }
+    for (var ti = 0; ti < st.traps.length; ti++) {
+      if (U.dist(x, y, st.traps[ti].x, st.traps[ti].y) < Math.min(selfGap, 130)) return false;
+    }
     return true;
   }
 
@@ -73,9 +80,13 @@
       kind: k,
       x: x,
       y: y,
-      r: r || (k === 'acid' ? 38 : (k === 'flame' ? 32 : 28)),
-      damage: dmg || (k === 'spike' ? 18 : (k === 'flame' ? 15 : 12)),
+      r: r || (k === 'acid' ? 40 : (k === 'flame' ? 34 : 30)),
+      damage: dmg || (k === 'spike' ? 14 : (k === 'flame' ? 13 : 10)),
       tickCd: 0,
+      enemyTickCd: 0,
+      phaseTimer: Math.random() * 2.2,
+      state: k === 'acid' ? 'ACTIVE' : 'REST', // REST -> WARN -> ACTIVE（地刺与烈焰具备清晰节奏与预警！）
+      overdrive: 0,
       pulse: Math.random() * 6.28
     };
     st.traps.push(tr);
@@ -139,6 +150,8 @@
           st.barrels.push({
             x: bx,
             y: by,
+            vx: 0,
+            vy: 0,
             r: BARREL_RADIUS,
             hp: BARREL_HP,
             maxHp: BARREL_HP,
@@ -191,14 +204,36 @@
       p.dead = true;
       syncSceneObstacles();
       if (G.game) {
-        G.game.spawnParticles(p.x, p.y, '#6d7f9c', 16, 260);
-        G.game.spawnParticles(p.x, p.y, '#ffae34', 8, 200);
-        if (G.game.addShake) G.game.addShake(5);
-        if (G.Scene && G.Scene.addDecal) {
-          G.Scene.addDecal('scorch', p.x, p.y, 26, hitAngle || 0);
+        G.game.spawnParticles(p.x, p.y, '#faf6ee', 16, 260);
+        G.game.spawnParticles(p.x, p.y, '#e5ae3c', 10, 220);
+        if (G.game.addShake) G.game.addShake(6.5);
+        if (G.Scene && G.Scene.stainBlast) G.Scene.stainBlast(p.x, p.y, 54);
+        else if (G.Scene && G.Scene.addDecal) G.Scene.addDecal('scorch', p.x, p.y, 26, hitAngle || 0);
+        // 石柱崩解震荡波：震晕并重伤周围 145px 敌兵（把掩体破坏转化为反杀爆发点！）
+        var pHostiles = G.getAllHostiles ? G.getAllHostiles() : (G.game.enemies || []);
+        var stunnedCnt = 0;
+        for (var hi = 0; hi < pHostiles.length; hi++) {
+          var he = pHostiles[hi];
+          if (!he || he.dead || he.isVoidMirror) continue;
+          var hd = U.dist(p.x, p.y, he.x, he.y);
+          if (hd <= 145 + (he.radius || 0)) {
+            var hang = Math.atan2(he.y - p.y, he.x - p.x);
+            if (!he.isBoss && !he.isOmniBoss) {
+              he.voidStunTimer = Math.max(he.voidStunTimer || 0, 1.2);
+              if (typeof he.kbX === 'number') {
+                he.kbX += Math.cos(hang) * 340;
+                he.kbY += Math.sin(hang) * 340;
+              }
+            }
+            if (he.takeDamage) he.takeDamage(48, hang, null, false, true);
+            stunnedCnt++;
+          }
         }
-        // 8% 小概率震出 1 件高能电池变卖物
-        if (Math.random() < 0.08 && G.Items && G.Items.createItem && G.Items.spawnDrop) {
+        if (stunnedCnt > 0 && G.JuiceVFX && G.JuiceVFX.spawnComicImpact) {
+          G.JuiceVFX.spawnComicImpact(p.x, p.y - 16, 'CRUSH!', '#f5c242', '#0b0f1a', 1.0);
+        }
+        // 10% 概率震出 1 件高能电池变卖物
+        if (Math.random() < 0.10 && G.Items && G.Items.createItem && G.Items.spawnDrop) {
           var scrap = G.Items.createItem('battery');
           if (scrap) G.Items.spawnDrop(scrap, p.x, p.y, Math.random() * Math.PI * 2, { isFreshLoot: false });
         }
@@ -223,8 +258,12 @@
       } else if (G.game.addShake) {
         G.game.addShake(9);
       }
-      if (G.game.addHitstop) G.game.addHitstop(0.032);
-      if (G.Scene && G.Scene.addDecal) G.Scene.addDecal('scorch', bar.x, bar.y, 34, Math.random() * Math.PI * 2);
+      if (G.game.addHitstop) G.game.addHitstop(0.042);
+      if (G.Scene && G.Scene.stainBlast) G.Scene.stainBlast(bar.x, bar.y, 92);
+      else if (G.Scene && G.Scene.addDecal) G.Scene.addDecal('scorch', bar.x, bar.y, 34, Math.random() * Math.PI * 2);
+      if (G.JuiceVFX && G.JuiceVFX.spawnComicImpact) {
+        G.JuiceVFX.spawnComicImpact(bar.x, bar.y - 20, 'BOOM!', '#f5c242', '#ff2a4b', 1.24);
+      }
     }
     if (G.SFX) G.SFX.play('blast');
 
@@ -266,12 +305,27 @@
     }
   }
 
-  function damageBarrel(bar, dmg) {
+  function damageBarrel(bar, dmg, kickAngle, kickSpeed) {
     if (!bar || bar.dead) return;
     bar.hp -= Math.max(1, dmg || 1);
     bar.hitFlash = 0.08;
     if (G.game) G.game.spawnParticles(bar.x, bar.y, '#ffae34', 4, 160);
-    if (bar.hp <= 0) detonateBarrel(bar);
+    // 战术踢飞油桶：首次重击或冲刺撞击会将其沿受击方向推飞并点燃 0.28s 引信，冲进怪群再轰然殉爆！
+    if (bar.hp <= 0) {
+      if (!bar.ignited && kickSpeed > 120 && isFinite(kickAngle)) {
+        bar.ignited = true;
+        bar.fuseTimer = 0.28;
+        bar.hp = 1;
+        bar.vx = Math.cos(kickAngle) * kickSpeed;
+        bar.vy = Math.sin(kickAngle) * kickSpeed;
+        if (G.SFX) G.SFX.play('woodBreak');
+        return;
+      }
+      detonateBarrel(bar);
+    } else if (kickSpeed > 60 && isFinite(kickAngle)) {
+      bar.vx = (bar.vx || 0) + Math.cos(kickAngle) * kickSpeed * 0.55;
+      bar.vy = (bar.vy || 0) + Math.sin(kickAngle) * kickSpeed * 0.55;
+    }
   }
 
   function damageWood(wd, dmg) {
@@ -304,55 +358,62 @@
     return _walls2D;
   }
 
+  function resolveCircleVsRect(ent, rx, ry, hw, hh, er, in2DPlayer) {
+    var w = G.CFG.world;
+    var cx = U.clamp(ent.x, rx - hw, rx + hw);
+    var cy = U.clamp(ent.y, ry - hh, ry + hh);
+    var dx = ent.x - cx;
+    var dy = ent.y - cy;
+    var d2 = dx * dx + dy * dy;
+    if (d2 >= er * er) return false;
+    if (in2DPlayer) {
+      var side = ent.x >= rx ? 1 : -1;
+      ent.x = U.clamp(rx + side * (hw + er), er, w.width - er);
+      ent.y = G.DimCinema.st.anchorY;
+      return true;
+    }
+    if (d2 > 0.0001) {
+      var d = Math.sqrt(d2);
+      var push = er - d;
+      ent.x = U.clamp(ent.x + (dx / d) * push, er, w.width - er);
+      ent.y = U.clamp(ent.y + (dy / d) * push, er, w.height - er);
+    } else {
+      // 圆心位于矩形内部：沿最近边推出（绝不卡死）
+      var penX = (hw + er) - Math.abs(ent.x - rx);
+      var penY = (hh + er) - Math.abs(ent.y - ry);
+      if (penX < penY) {
+        ent.x = U.clamp(rx + (ent.x >= rx ? (hw + er) : -(hw + er)), er, w.width - er);
+      } else {
+        ent.y = U.clamp(ry + (ent.y >= ry ? (hh + er) : -(hh + er)), er, w.height - er);
+      }
+    }
+    return true;
+  }
+
   function resolveCircle(ent, allowCrush) {
     if (!ent || ent.dead) return;
     var w = G.CFG.world;
     var er = ent.radius || 15;
     var isPlayer = ent === (G.game && G.game.player);
-    var isAirborne = isPlayer && (ent.z || 0) > 8;
+    var moveEr = isPlayer ? (er * 0.88) : (er * 0.94);
+    var isAirborne = (ent.z || 0) >= 24;
     var in2DPlayer = isPlayer && !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
     var bypass2D = isPlayer && !!(G.DimCinema && G.DimCinema.canBypassSolidIn2D && G.DimCinema.canBypassSolidIn2D(ent));
-    if (bypass2D) return;
+    if (bypass2D || (in2DPlayer && isAirborne)) return;
     var i, c, dx, dy, minD, d2, d, nx, ny;
 
-    for (i = 0; i < st.pillars.length; i++) {
-      c = st.pillars[i];
-      if (c.dead) continue;
-      dx = ent.x - c.x;
-      dy = ent.y - c.y;
-      minD = er + c.r;
-      d2 = dx * dx + dy * dy;
-      if (d2 < minD * minD) {
-        if (allowCrush) {
-          var cAng = Math.atan2(dy, dx);
-          damagePillar(c, c.hp + 999, Number.isFinite(cAng) ? cAng : 0);
-          continue;
-        }
-        if (in2DPlayer) {
-          nx = dx >= 0 ? 1 : -1;
-          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-          ent.y = G.DimCinema.st.anchorY;
-        } else {
-          d = Math.sqrt(d2);
-          if (d > 0.001) { nx = dx / d; ny = dy / d; }
-          else { nx = 1; ny = 0; }
-          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-          ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
-        }
-      }
-    }
-
     if (!isAirborne) {
-      for (i = 0; i < st.woods.length; i++) {
-        c = st.woods[i];
+      for (i = 0; i < st.pillars.length; i++) {
+        c = st.pillars[i];
         if (c.dead) continue;
         dx = ent.x - c.x;
         dy = ent.y - c.y;
-        minD = er + c.r;
+        minD = moveEr + c.r * 0.92;
         d2 = dx * dx + dy * dy;
         if (d2 < minD * minD) {
           if (allowCrush) {
-            damageWood(c, c.hp + 999);
+            var cAng = Math.atan2(dy, dx);
+            damagePillar(c, c.hp + 999, Number.isFinite(cAng) ? cAng : 0);
             continue;
           }
           if (in2DPlayer) {
@@ -368,30 +429,51 @@
           }
         }
       }
-    }
 
-    for (i = 0; i < st.barrels.length; i++) {
-      c = st.barrels[i];
-      if (c.dead) continue;
-      dx = ent.x - c.x;
-      dy = ent.y - c.y;
-      minD = er + c.r;
-      d2 = dx * dx + dy * dy;
-      if (d2 < minD * minD) {
-        if (allowCrush) {
-          detonateBarrel(c);
-          continue;
+      // 精确 AABB 圆-矩形碰撞（68×20 木板与视觉 1:1 严丝合缝，告别上方空气墙！）
+      for (i = 0; i < st.woods.length; i++) {
+        c = st.woods[i];
+        if (c.dead) continue;
+        var hw = (c.w || 68) * 0.5;
+        var hh = (c.h || 20) * 0.5;
+        if (Math.abs(ent.x - c.x) < hw + moveEr && Math.abs(ent.y - c.y) < hh + moveEr) {
+          if (allowCrush) {
+            damageWood(c, c.hp + 999);
+            continue;
+          }
+          resolveCircleVsRect(ent, c.x, c.y, hw, hh, moveEr, in2DPlayer);
         }
-        if (in2DPlayer) {
-          nx = dx >= 0 ? 1 : -1;
-          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-          ent.y = G.DimCinema.st.anchorY;
-        } else {
-          d = Math.sqrt(d2);
-          if (d > 0.001) { nx = dx / d; ny = dy / d; }
-          else { nx = 1; ny = 0; }
-          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-          ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
+      }
+
+      for (i = 0; i < st.barrels.length; i++) {
+        c = st.barrels[i];
+        if (c.dead) continue;
+        dx = ent.x - c.x;
+        dy = ent.y - c.y;
+        minD = moveEr + c.r * 0.90;
+        d2 = dx * dx + dy * dy;
+        if (d2 < minD * minD) {
+          if (allowCrush) {
+            detonateBarrel(c);
+            continue;
+          }
+          // 玩家冲刺撞击油桶：直接一脚踢飞并点燃引信冲入怪堆！（不再被油桶绊停！）
+          if (isPlayer && (ent.dashTimer || 0) > 0) {
+            var kickA = Math.atan2(c.y - ent.y, c.x - ent.x);
+            damageBarrel(c, c.hp + 10, kickA, 580);
+            continue;
+          }
+          if (in2DPlayer) {
+            nx = dx >= 0 ? 1 : -1;
+            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
+            ent.y = G.DimCinema.st.anchorY;
+          } else {
+            d = Math.sqrt(d2);
+            if (d > 0.001) { nx = dx / d; ny = dy / d; }
+            else { nx = 1; ny = 0; }
+            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
+            ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
+          }
         }
       }
     }
@@ -414,19 +496,25 @@
       if (raiders[ri] && !raiders[ri].dead) resolveCircle(raiders[ri], false);
     }
 
-    // 弹道拦截与引爆
+    // 弹道拦截、2D 高度越障、踢飞油桶与射击过载陷阱！
     var bullets = G.game.bullets || [];
+    var in2DBul = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
     for (var bi = 0; bi < bullets.length; bi++) {
       var b = bullets[bi];
       if (!b || b.dead) continue;
       var br = b.radius || 5;
+      var bz = b.z || 0;
       var hitSomething = false;
+
+      // 2D 模式下，飞行高度 >= 30 的子弹直接越过地面障碍物（真正实现 2D 跳起越柱爆头！）
+      if (in2DBul && bz >= 30) continue;
 
       for (var k = 0; k < st.barrels.length; k++) {
         var bar = st.barrels[k];
         if (bar.dead) continue;
-        if (U.dist(b.x, b.y, bar.x, bar.y) < br + bar.r + 2) {
-          damageBarrel(bar, b.isPlayer ? (b.damage || 24) : 14);
+        if (in2DBul && bz >= 22) continue;
+        if (U.dist(b.x, b.y, bar.x, bar.y) < br + bar.r + 3) {
+          damageBarrel(bar, b.isPlayer ? (b.damage || 24) : 14, b.angle, b.isPlayer ? 460 : 120);
           if (b.isPlayer && b.pierceLeft > 0) b.pierceLeft -= 1;
           else b.dead = true;
           hitSomething = true;
@@ -435,12 +523,31 @@
       }
       if (hitSomething || b.dead) continue;
 
+      // 玩家子弹击中休眠/预警态的地刺或烈焰喷口：瞬间过载弹出，主动把陷阱当武器阴怪！
+      if (b.isPlayer && !b.isProcBullet) {
+        for (var ti = 0; ti < st.traps.length; ti++) {
+          var trB = st.traps[ti];
+          if (trB.kind === 'acid' || trB.state === 'ACTIVE') continue;
+          if (U.dist(b.x, b.y, trB.x, trB.y) < trB.r * 0.85) {
+            trB.state = 'ACTIVE';
+            trB.phaseTimer = 1.45;
+            trB.overdrive = 1.45;
+            if (G.game && G.game.spawnParticles) G.game.spawnParticles(trB.x, trB.y, '#f5c242', 8, 180);
+            if (G.game && G.game.spawnText) G.game.spawnText(trB.x, trB.y - 24, '⚡ 机关过载!', '#f5c242', 13);
+            if (G.SFX) G.SFX.play('uiClick');
+            break;
+          }
+        }
+      }
+
       if (b.isPlayer && b.isMissile) continue;
-      // WOOD 开放式木板：允许穿射，每发子弹记录 _hitWoodIds 防同帧/跨帧重复扣血
+      // WOOD 开放式木板：精确 AABB 矩形穿射（与视觉 68×20 严丝合缝）
       for (var wi = 0; wi < st.woods.length; wi++) {
         var wd = st.woods[wi];
         if (wd.dead) continue;
-        if (U.dist(b.x, b.y, wd.x, wd.y) < br + wd.r) {
+        var wHw = (wd.w || 68) * 0.5 + br;
+        var wHh = (wd.h || 20) * 0.5 + br;
+        if (Math.abs(b.x - wd.x) <= wHw && Math.abs(b.y - wd.y) <= wHh) {
           if (!b._hitWoodIds) b._hitWoodIds = {};
           if (!b._hitWoodIds[wd.id]) {
             b._hitWoodIds[wd.id] = true;
@@ -452,13 +559,13 @@
       for (var j = 0; j < st.pillars.length; j++) {
         var pil = st.pillars[j];
         if (pil.dead) continue;
-        if (U.dist(b.x, b.y, pil.x, pil.y) < br + pil.r) {
+        if (U.dist(b.x, b.y, pil.x, pil.y) < br + pil.r * 0.94) {
           if (b.isPlayer) {
             if (b.pierceLeft > 0) {
               b.pierceLeft -= 1;
-              damagePillar(pil, 8, b.angle);
+              damagePillar(pil, 10, b.angle);
             } else {
-              damagePillar(pil, Math.min(18, Math.round((b.damage || 16) * 0.45)), b.angle);
+              damagePillar(pil, Math.min(20, Math.round((b.damage || 16) * 0.48)), b.angle);
               b.dead = true;
             }
           } else {
@@ -473,6 +580,17 @@
 
   function update(dt) {
     if (G.state !== 'PLAYING') return;
+    var w = G.CFG.world;
+    var p = G.game && G.game.player;
+    if (p && (p._grazeSfxCd || 0) > 0) p._grazeSfxCd = Math.max(0, p._grazeSfxCd - dt);
+
+    // 衰减敌人的毒酸熔甲易伤计时
+    var allHostiles = G.getAllHostiles ? G.getAllHostiles() : ((G.game && G.game.enemies) || []);
+    for (var ai = 0; ai < allHostiles.length; ai++) {
+      var ae = allHostiles[ai];
+      if (ae && (ae.acidVulnTimer || 0) > 0) ae.acidVulnTimer = Math.max(0, ae.acidVulnTimer - dt);
+    }
+
     for (var i = st.pillars.length - 1; i >= 0; i--) {
       if (st.pillars[i].dead) { st.pillars.splice(i, 1); continue; }
       if (st.pillars[i].hitFlash > 0) st.pillars[i].hitFlash = Math.max(0, st.pillars[i].hitFlash - dt);
@@ -481,6 +599,25 @@
       var bar = st.barrels[j];
       if (bar.dead) { st.barrels.splice(j, 1); continue; }
       if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt);
+      // 战术滑行油桶物理：受击/踢飞后滑入怪堆，撞怪即刻提前引爆！
+      if (Math.abs(bar.vx || 0) > 4 || Math.abs(bar.vy || 0) > 4) {
+        bar.x = U.clamp(bar.x + bar.vx * dt, 48, w.width - 48);
+        bar.y = U.clamp(bar.y + bar.vy * dt, 48, w.height - 48);
+        var bDrag = Math.exp(-5.2 * dt);
+        bar.vx *= bDrag;
+        bar.vy *= bDrag;
+        if (bar.ignited) {
+          for (var bh = 0; bh < allHostiles.length; bh++) {
+            var bhe = allHostiles[bh];
+            if (!bhe || bhe.dead || bhe.isVoidMirror) continue;
+            if (U.dist(bar.x, bar.y, bhe.x, bhe.y) < bar.r + (bhe.radius || 16) + 8) {
+              detonateBarrel(bar);
+              break;
+            }
+          }
+          if (bar.dead) continue;
+        }
+      }
       if (bar.ignited) {
         bar.fuseTimer -= dt;
         if (bar.fuseTimer <= 0) detonateBarrel(bar);
@@ -490,33 +627,110 @@
       if (st.woods[wi].dead) { st.woods.splice(wi, 1); continue; }
       if (st.woods[wi].hitFlash > 0) st.woods[wi].hitFlash = Math.max(0, st.woods[wi].hitFlash - dt);
     }
+
     var in1D = !!(G.DimWar && G.DimWar.getDim && G.DimWar.getDim() === '1D');
     var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
-    var p = G.game && G.game.player;
     var pImmune = !!(
-      !p || in1D || (p.z || 0) > 8 ||
+      !p || in1D || (p.z || 0) > 10 ||
       (p.isInvulnerable && p.isInvulnerable()) ||
       (p.heroId === 'archer' && p.archerPhaseActive) ||
       (G.DimWar && G.DimWar.isGrazeInvuln && G.DimWar.isGrazeInvuln())
     );
+
     for (var ti = 0; ti < st.traps.length; ti++) {
       var tr = st.traps[ti];
       if (!in1D) tr.pulse += dt;
       if (tr.tickCd > 0) tr.tickCd = Math.max(0, tr.tickCd - dt);
+      if (tr.enemyTickCd > 0) tr.enemyTickCd = Math.max(0, tr.enemyTickCd - dt);
+      if (tr.overdrive > 0) tr.overdrive = Math.max(0, tr.overdrive - dt);
+
+      // 动态节奏状态机（地刺/烈焰：休眠安全 → 预警闪烁 → 激活喷发）
+      if (tr.kind !== 'acid' && !in1D) {
+        tr.phaseTimer -= dt;
+        if (tr.phaseTimer <= 0) {
+          if (tr.state === 'REST') {
+            tr.state = 'WARN';
+            tr.phaseTimer = tr.kind === 'spike' ? 0.55 : 0.60;
+          } else if (tr.state === 'WARN') {
+            tr.state = 'ACTIVE';
+            tr.phaseTimer = tr.kind === 'spike' ? 1.15 : 1.30;
+          } else {
+            tr.state = 'REST';
+            tr.phaseTimer = tr.kind === 'spike' ? 1.80 : 1.65;
+          }
+        }
+      }
+
+      if (tr.state !== 'ACTIVE') continue;
+
+      // 烈焰喷发自动连锁引爆 120px 内油桶！
+      if (tr.kind === 'flame') {
+        for (var fb = 0; fb < st.barrels.length; fb++) {
+          var fbar = st.barrels[fb];
+          if (!fbar.dead && !fbar.ignited && U.dist(tr.x, tr.y, fbar.x, fbar.y) <= 120) {
+            fbar.ignited = true;
+            fbar.fuseTimer = 0.25;
+          }
+        }
+      }
+
+      // 1. 敌对单位踩中激活陷阱：全员吃高额战术伤害与硬控/熔甲易伤（把陷阱变成玩家的杀人武器！）
+      if (!in1D && tr.enemyTickCd <= 0) {
+        var hitAnyEnemy = false;
+        for (var ei = 0; ei < allHostiles.length; ei++) {
+          var en = allHostiles[ei];
+          if (!en || en.dead || en.isVoidMirror || en.fakeDeathInvuln) continue;
+          if (in2D && (en.z || 0) > 14) continue;
+          var eIn = in2D
+            ? ((!(G.DimCinema.isPointIn2DLane) || G.DimCinema.isPointIn2DLane(tr.y)) && Math.abs(en.x - tr.x) <= tr.r + (en.radius || 15) * 0.65)
+            : (U.dist(en.x, en.y, tr.x, tr.y) <= tr.r + (en.radius || 15) * 0.72);
+          if (!eIn) continue;
+          hitAnyEnemy = true;
+          var isBossUnit = !!(en.isBoss || en.isOmniBoss);
+          if (tr.kind === 'spike') {
+            var spDmg = Math.round(tr.damage * 2.8);
+            var spAng = Math.atan2(en.y - tr.y, en.x - tr.x);
+            if (!isBossUnit) {
+              en.voidStunTimer = Math.max(en.voidStunTimer || 0, 0.70);
+              if (typeof en.kbX === 'number') {
+                en.kbX += Math.cos(spAng) * 260;
+                en.kbY += Math.sin(spAng) * 260;
+              }
+            }
+            if (en.takeDamage) en.takeDamage(spDmg, spAng, null, false, true);
+            if (G.game && G.game.spawnText) G.game.spawnText(en.x, en.y - 24, '地刺穿刺 -' + spDmg, '#ff4d67', 13);
+          } else if (tr.kind === 'acid') {
+            var acDmg = Math.max(10, Math.round((en.maxHp || 60) * (isBossUnit ? 0.028 : 0.09)));
+            en.slowTimer = Math.max(en.slowTimer || 0, 1.4);
+            en.slowMult = Math.min(en.slowMult || 1.0, 0.65);
+            en.acidVulnTimer = 3.0;
+            if (en.takeDamage) en.takeDamage(acDmg, 0, null, false, true);
+            if (G.game && G.game.spawnText) G.game.spawnText(en.x, en.y - 24, '熔甲易伤 ×1.35', '#4dff88', 12);
+          } else {
+            var flDmg = Math.round(tr.damage * 2.6);
+            if (en.takeDamage) en.takeDamage(flDmg, 0, null, false, true);
+            if (G.game && G.game.spawnParticles) G.game.spawnParticles(en.x, en.y, '#ff9a3d', 6, 170);
+            if (G.game && G.game.spawnText) G.game.spawnText(en.x, en.y - 24, '炽焰灼烧 -' + flDmg, '#ff9a3d', 13);
+          }
+        }
+        if (hitAnyEnemy) tr.enemyTickCd = ENEMY_TRAP_CD;
+      }
+
+      // 2. 玩家踩中激活陷阱：采用公平 0.78× 内缩核心判定 + 0.85s 冷却保护，绝不误伤暴毙
       if (pImmune || tr.tickCd > 0) continue;
       var inTrapHit;
       if (in2D) {
         var inLaneT = !(G.DimCinema.isPointIn2DLane) || G.DimCinema.isPointIn2DLane(tr.y);
-        inTrapHit = inLaneT && Math.abs(p.x - tr.x) <= tr.r + p.radius * 0.45;
+        inTrapHit = inLaneT && Math.abs(p.x - tr.x) <= tr.r * 0.82 + p.radius * 0.35;
       } else {
-        inTrapHit = U.dist(p.x, p.y, tr.x, tr.y) <= tr.r + p.radius * 0.65;
+        inTrapHit = U.dist(p.x, p.y, tr.x, tr.y) <= tr.r * 0.82 + p.radius * 0.40;
       }
       if (inTrapHit) {
         var hit = G.damagePlayer ? G.damagePlayer(tr.damage, tr.x, tr.y) : false;
         if (hit) {
           tr.tickCd = TRAP_COOLDOWN;
           if (G.M14 && G.M14.onPlayerHitTrap) G.M14.onPlayerHitTrap();
-          var pCol = tr.kind === 'acid' ? '#6aff7b' : (tr.kind === 'flame' ? '#ff9a3d' : '#ff5a6e');
+          var pCol = tr.kind === 'acid' ? '#4dff88' : (tr.kind === 'flame' ? '#ff9a3d' : '#ff2a4b');
           if (G.game) G.game.spawnParticles(p.x, p.y, pCol, 8, 170);
           if (G.SFX) G.SFX.play('woodBreak');
         }
@@ -556,34 +770,50 @@
         if (!inLaneTr) continue;
         // 方案 A：2D 陷阱坍缩为横版地面薄危险带（可直接跳跃飞越！）
         var ty2 = G.DimCinema.st.anchorY + 10;
+        var isAct2 = tr.state === 'ACTIVE';
+        var isWarn2 = tr.state === 'WARN';
         ctx.save();
         ctx.translate(tr.x, ty2);
         if (in1D) ctx.globalAlpha = 0.25;
         if (tr.kind === 'acid') {
-          ctx.fillStyle = 'rgba(72, 232, 108, 0.72)';
-          ctx.strokeStyle = INK; ctx.lineWidth = 2;
-          ctx.fillRect(-tr.r, -5, tr.r * 2, 10);
-          ctx.strokeRect(-tr.r, -5, tr.r * 2, 10);
+          ctx.fillStyle = '#0d111c';
+          ctx.fillRect(-tr.r - 1, -6, tr.r * 2 + 2, 12);
+          ctx.fillStyle = 'rgba(34, 211, 118, 0.80)';
+          ctx.fillRect(-tr.r + 1, -4, tr.r * 2 - 2, 8);
           ctx.fillStyle = '#a8ffb0';
-          ctx.fillRect(-tr.r + 4, -5, tr.r * 2 - 8, 3);
+          ctx.fillRect(-tr.r + 4, -4, tr.r * 2 - 8, 2.5);
         } else if (tr.kind === 'flame') {
-          var flH = 12 + Math.sin(tr.pulse * 11 + i) * 5;
-          ctx.fillStyle = '#ff7b29';
-          ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-          ctx.fillRect(-tr.r, -flH, tr.r * 2, flH + 4);
-          ctx.strokeRect(-tr.r, -flH, tr.r * 2, flH + 4);
-          ctx.fillStyle = '#ffe27a';
-          ctx.fillRect(-tr.r + 5, -flH * 0.55, tr.r * 2 - 10, flH * 0.55);
+          ctx.fillStyle = '#0d111c';
+          ctx.fillRect(-tr.r, -2, tr.r * 2, 7);
+          if (isAct2) {
+            var flH = 14 + Math.sin(tr.pulse * 14 + i) * 5;
+            ctx.fillStyle = '#ff5a1f';
+            ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+            ctx.fillRect(-tr.r, -flH, tr.r * 2, flH + 4);
+            ctx.strokeRect(-tr.r, -flH, tr.r * 2, flH + 4);
+            ctx.fillStyle = '#ffd147';
+            ctx.fillRect(-tr.r + 5, -flH * 0.55, tr.r * 2 - 10, flH * 0.55);
+          } else if (isWarn2) {
+            ctx.fillStyle = '#f5c242';
+            ctx.fillRect(-tr.r, -4, tr.r * 2, 4);
+          }
         } else {
-          ctx.fillStyle = '#d94d60';
-          ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-          var spCount = Math.max(3, Math.floor(tr.r / 10));
-          var stepW = (tr.r * 2) / spCount;
-          for (var si = 0; si < spCount; si++) {
-            var sx0 = -tr.r + si * stepW;
-            ctx.beginPath();
-            ctx.moveTo(sx0, 4); ctx.lineTo(sx0 + stepW * 0.5, -13); ctx.lineTo(sx0 + stepW, 4);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0d111c';
+          ctx.fillRect(-tr.r, 0, tr.r * 2, 5);
+          if (isAct2) {
+            ctx.fillStyle = '#ff2a4b';
+            ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+            var spCount = Math.max(3, Math.floor(tr.r / 10));
+            var stepW = (tr.r * 2) / spCount;
+            for (var si = 0; si < spCount; si++) {
+              var sx0 = -tr.r + si * stepW;
+              ctx.beginPath();
+              ctx.moveTo(sx0, 4); ctx.lineTo(sx0 + stepW * 0.5, -14); ctx.lineTo(sx0 + stepW, 4);
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+          } else if (isWarn2) {
+            ctx.fillStyle = '#f5c242';
+            ctx.fillRect(-tr.r + 2, -3, tr.r * 2 - 4, 3);
           }
         }
         ctx.restore();
@@ -592,36 +822,69 @@
       ctx.save();
       ctx.translate(tr.x, tr.y);
       if (in1D) ctx.globalAlpha = 0.25;
+      var isAct = tr.state === 'ACTIVE';
+      var isWarn = tr.state === 'WARN';
+      var wBlink = isWarn ? (0.5 + Math.sin(tr.pulse * 26) * 0.5) : 0;
+
       if (tr.kind === 'acid') {
-        ctx.fillStyle = 'rgba(72, 232, 108, 0.34)';
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(0, 0, tr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#6aff7b'; ctx.lineWidth = 1.6;
+        // A+B 腐蚀酸池：硬墨外框 + 亮翠波纹 + 熔甲易伤气泡
+        ctx.fillStyle = 'rgba(11, 15, 26, 0.85)';
+        ctx.beginPath(); ctx.arc(0, 0, tr.r + 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(34, 211, 118, 0.52)';
+        ctx.beginPath(); ctx.arc(0, 0, tr.r - 1, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#4dff88'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(0, 0, tr.r - 5, 0, Math.PI * 2); ctx.stroke();
         var br = 8 + Math.sin(tr.pulse * 4.5 + i) * 3;
         ctx.beginPath(); ctx.arc(-9, -4, br * 0.6, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.arc(10, 6, br * 0.45, 0, Math.PI * 2); ctx.stroke();
       } else if (tr.kind === 'flame') {
-        ctx.fillStyle = '#2b1416';
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        // A+B 黑金烈焰喷口：清晰三态（休眠暗炉 → 预警红金圈 → 喷发炽焰火莲）
+        ctx.fillStyle = '#0d111c';
+        ctx.strokeStyle = isAct ? '#ff2a4b' : (isWarn ? '#f5c242' : INK);
+        ctx.lineWidth = 2.8;
         ctx.beginPath(); ctx.arc(0, 0, tr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        var fA = 0.55 + Math.sin(tr.pulse * 9 + i) * 0.35;
-        ctx.globalAlpha = (in1D ? 0.25 : 1) * fA;
-        ctx.fillStyle = '#ff7b29';
-        ctx.beginPath(); ctx.arc(0, 0, tr.r * 0.66, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffe27a';
-        ctx.beginPath(); ctx.arc(0, 0, tr.r * 0.34, 0, Math.PI * 2); ctx.fill();
+        if (isWarn) {
+          ctx.strokeStyle = 'rgba(255, 42, 75, ' + (0.45 + wBlink * 0.55).toFixed(2) + ')';
+          ctx.lineWidth = 3.0;
+          ctx.beginPath(); ctx.arc(0, 0, tr.r * (0.45 + wBlink * 0.42), 0, Math.PI * 2); ctx.stroke();
+        } else if (isAct) {
+          var fA = 0.72 + Math.sin(tr.pulse * 14 + i) * 0.25;
+          ctx.globalAlpha = (in1D ? 0.25 : 1) * fA;
+          ctx.fillStyle = '#ff5a1f';
+          ctx.beginPath(); ctx.arc(0, 0, tr.r * 0.84, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd147';
+          ctx.beginPath(); ctx.arc(0, 0, tr.r * 0.48, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = 'rgba(229, 174, 60, 0.35)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, 0, tr.r * 0.45, 0, Math.PI * 2); ctx.stroke();
+        }
       } else {
-        ctx.fillStyle = '#261e2a';
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        // A+B 节奏伸缩地刺：休眠安全暗槽 → 预警红金闪烁框 → 激活寒光猩红尖刃！
+        ctx.fillStyle = '#0d111c';
+        ctx.strokeStyle = isAct ? '#ff2a4b' : (isWarn ? '#f5c242' : INK);
+        ctx.lineWidth = 2.6;
         ctx.fillRect(-tr.r, -tr.r, tr.r * 2, tr.r * 2);
         ctx.strokeRect(-tr.r, -tr.r, tr.r * 2, tr.r * 2);
-        ctx.fillStyle = '#d94d60';
+        if (isWarn) {
+          ctx.strokeStyle = 'rgba(255, 42, 75, ' + (0.45 + wBlink * 0.55).toFixed(2) + ')';
+          ctx.lineWidth = 2.4;
+          ctx.strokeRect(-tr.r + 4, -tr.r + 4, tr.r * 2 - 8, tr.r * 2 - 8);
+        }
         for (var sy = -1; sy <= 1; sy += 2) {
           for (var sx = -1; sx <= 1; sx += 2) {
-            var ox = sx * (tr.r * 0.45), oy = sy * (tr.r * 0.45);
-            ctx.beginPath();
-            ctx.moveTo(ox, oy - 9); ctx.lineTo(ox + 7, oy + 6); ctx.lineTo(ox - 7, oy + 6);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
+            var ox = sx * (tr.r * 0.44), oy = sy * (tr.r * 0.44);
+            if (isAct) {
+              ctx.fillStyle = '#ff2a4b';
+              ctx.strokeStyle = '#faf6ee';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(ox, oy - 11); ctx.lineTo(ox + 7.5, oy + 7); ctx.lineTo(ox - 7.5, oy + 7);
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+            } else {
+              ctx.fillStyle = isWarn ? '#f5c242' : '#263047';
+              ctx.beginPath(); ctx.arc(ox, oy, isWarn ? 4.2 : 3.2, 0, Math.PI * 2); ctx.fill();
+            }
           }
         }
       }
@@ -647,9 +910,16 @@
       var ratio = U.clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
       var flash = p.hitFlash > 0;
       var r = p.r;
+      var plRef = G.game && G.game.player;
+      var isPeeking = !!(plRef && U.dist(plRef.x, plRef.y, p.x, p.y) <= r + 40);
 
       ctx.save();
       ctx.translate(p.x, p.y);
+      if (isPeeking) {
+        ctx.strokeStyle = 'rgba(229, 174, 60, 0.78)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, r + 9, 0, Math.PI * 2); ctx.stroke();
+      }
       // 45° 长建筑硬黑偏影
       ctx.fillStyle = 'rgba(11, 15, 26, 0.24)';
       ctx.beginPath(); ctx.ellipse(11, r * 0.65 + 4, r * 1.22, r * 0.68, 0.16, 0, Math.PI * 2); ctx.fill();

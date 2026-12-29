@@ -1221,10 +1221,10 @@
       if (G.DimWar && G.DimWar.shouldIgnoreContactDamage && G.DimWar.shouldIgnoreContactDamage(e)) continue;
       if (in2DMode) {
         if (G.DimCinema && G.DimCinema.isEnemyIn2DPlane && !G.DimCinema.isEnemyIn2DPlane(e)) continue;
-        if (Math.abs(player.x - e.x) < player.radius + e.radius && Math.abs((player.z || 0) - (e.z || 0)) < player.radius + e.radius + 6) {
+        if (Math.abs(player.x - e.x) < player.radius * 0.82 + e.radius * 0.88 && Math.abs((player.z || 0) - (e.z || 0)) < player.radius * 0.85 + e.radius + 4) {
           G.damagePlayer(e.contactDamage, e.x, e.y, false);
         }
-      } else if (G.Util.dist(player.x, player.y, e.x, e.y) < player.radius + e.radius) {
+      } else if (G.Util.dist(player.x, player.y, e.x, e.y) < player.radius * 0.80 + e.radius * 0.88) {
         G.damagePlayer(e.contactDamage, e.x, e.y, false);
       }
     }
@@ -1242,11 +1242,14 @@
           if (in2DMode && !target._in2DLane && Math.abs(target.y - G.DimCinema.st.anchorY) > 130) continue;
           var hitOk = (in2DMode || bul.is2DBullet)
             ? (Math.abs(bul.x - target.x) < bul.radius + target.radius + 6 && Math.abs((bul.z || 0) - (target.z || 0)) < bul.radius + target.radius + 22)
-            : (G.Util.dist(bul.x, bul.y, target.x, target.y) < bul.radius + target.radius);
+            : (G.Util.dist(bul.x, bul.y, target.x, target.y) < bul.radius + target.radius + 3);
           if (hitOk) {
             var isRicochet = Object.keys(bul.hitSet).length > 0;
             var isProcBul = !!bul.isProcBullet;
             var hitDmg = bul.damage;
+            if ((target.acidVulnTimer || 0) > 0) {
+              hitDmg *= 1.35;
+            }
             if (!isProcBul && player && player.stats) {
               if (player.stats.crowbarBonus > 0 && target.maxHp > 0 && (target.hp / target.maxHp) >= 0.85) {
                 hitDmg *= (1 + player.stats.crowbarBonus);
@@ -1299,15 +1302,23 @@
           }
         }
       } else {
-        var pHitOk;
+        // 黄金宽容受击核（玩家真实受击半径内缩至 0.72×，外圈触发「✦ 擦弹」清冲刺CD，彻底杜绝擦肩中弹挫败感！）
+        var pHurtR = player.radius * 0.72;
+        var pHitOk = false;
+        var pGrazeOk = false;
         if (in2DMode || bul.is2DBullet) {
-          if (in2DMode && !bul.is2DBullet && Math.abs(bul.y - player.y) > bul.radius + player.radius + 32) {
+          if (in2DMode && !bul.is2DBullet && Math.abs(bul.y - player.y) > bul.radius + player.radius + 26) {
             pHitOk = false;
           } else {
-            pHitOk = (Math.abs(bul.x - player.x) < bul.radius + player.radius && Math.abs((bul.z || 0) - (player.z || 0)) < bul.radius + player.radius + 6);
+            var dx2 = Math.abs(bul.x - player.x);
+            var dz2 = Math.abs((bul.z || 0) - (player.z || 0));
+            pHitOk = (dx2 < bul.radius + pHurtR && dz2 < bul.radius + pHurtR + 4);
+            pGrazeOk = !pHitOk && (dx2 < bul.radius + player.radius + 11 && dz2 < bul.radius + player.radius + 12);
           }
         } else {
-          pHitOk = (G.Util.dist(bul.x, bul.y, player.x, player.y) < bul.radius + player.radius - 2);
+          var distB = G.Util.dist(bul.x, bul.y, player.x, player.y);
+          pHitOk = (distB < bul.radius + pHurtR);
+          pGrazeOk = !pHitOk && (distB < bul.radius + player.radius + 11);
         }
         if (pHitOk) {
           if (G.DimWar && G.DimWar.shouldBlockProjectile && G.DimWar.shouldBlockProjectile(bul)) {
@@ -1315,6 +1326,15 @@
           }
           bul.dead = true;
           G.damagePlayer(bul.damage, bul.x, bul.y, true);
+        } else if (pGrazeOk && !bul._grazed && player.hp > 0 && !(G.DimWar && G.DimWar.shouldBlockProjectile && G.DimWar.shouldBlockProjectile(bul))) {
+          bul._grazed = true;
+          if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - 0.18);
+          if (G.game && G.game.spawnParticles) G.game.spawnParticles(player.x, player.y, '#f5c242', 4, 150);
+          if ((player._grazeSfxCd || 0) <= 0) {
+            player._grazeSfxCd = 0.22;
+            if (G.game && G.game.spawnText) G.game.spawnText(player.x, player.y - 26, '✦ 擦弹 -CD', '#f5c242', 12);
+            if (G.SFX) G.SFX.play('graze');
+          }
         }
       }
     }
