@@ -183,9 +183,9 @@
   }
 
   function getEnemyTier(e) {
-    if (!e) return 0;
-    if (e.isBoss) return 3;
-    if (e.isElite || e.isRaider || e.isBounty || e.isVoidMirror) return 2;
+    if (!e || e.isUnkillableMirror || e.isVoidMirror) return 0;
+    if (e.isBoss || e.isOmniBoss) return 3;
+    if (e.isElite || e.isRaider || e.isBounty) return 2;
     return 1;
   }
 
@@ -208,7 +208,7 @@
     if (!list) return;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
-      if (!e || e.dead || e.hp <= 0 || !isFinitePos(e.x, e.y)) continue;
+      if (!e || e.dead || e.hp <= 0 || e.isUnkillableMirror || e.isVoidMirror || !isFinitePos(e.x, e.y)) continue;
       if (e.x < rect.minX || e.x > rect.maxX || e.y < rect.minY || e.y > rect.maxY) continue;
       var tier = getEnemyTier(e), dx = e.x - p.x, dy = e.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
       if (tier > _bestScan.tier || (tier === _bestScan.tier && d < _bestScan.dist)) {
@@ -249,9 +249,9 @@
   function enter1D(target, forceDuration, freezeOthers, isBossCrimson) {
     var p = G.game && G.game.player;
     if (!p) return false;
-    var tgt = (target && !target.dead && target.hp > 0) ? target : findBestDuelTargetOnScreen();
-    if (!tgt) {
-      if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('屏幕内无决斗目标', '#ffae34', 14);
+    var tgt = (target && !target.dead && target.hp > 0 && !target.isUnkillableMirror && !target.isVoidMirror) ? target : findBestDuelTargetOnScreen();
+    if (!tgt || tgt.isUnkillableMirror || tgt.isVoidMirror) {
+      if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('无有效决斗目标（无敌虚无化身不可拉入 1D）', '#ffae34', 14);
       return false;
     }
     var dx = tgt.x - p.x, dy = tgt.y - p.y, rawDist = Math.sqrt(dx * dx + dy * dy), ux, uy;
@@ -824,7 +824,7 @@
       var d = st.duel;
       d.tickPhase += dt * 4.2;
       if (d.forceTimer > 0 && (d.forceTimer = Math.max(0, d.forceTimer - dt)) <= 0 && d.exitDelay < 0) { exit1D(); return; }
-      if (!d.target || d.target.dead || d.target.hp <= 0) { if (d.exitDelay < 0) d.exitDelay = DUEL_EXIT_DELAY; }
+      if (!d.target || d.target.dead || d.target.hp <= 0 || d.target.isUnkillableMirror || d.target.isVoidMirror) { if (d.exitDelay < 0) d.exitDelay = DUEL_EXIT_DELAY; }
       if (d.exitDelay >= 0 && (d.exitDelay -= dt) <= 0) { exit1D(); return; }
     }
 
