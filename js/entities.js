@@ -937,27 +937,36 @@
     if (this.dead || this.fakeDeathInvuln) return;
     if (this.isBoss && (this._reviveGrace || 0) > 0) return;
 
-    // 重盾推进者（Aegis）：正面 130° 黑金重盾绝对弹开普通正面子弹，逼玩家绕背 / 踢桶 / 2D翻滚背刺 / 1D斗牛破盾！
+    // 重盾推进者（Aegis）：正面 130° 黑金重盾绝对弹开普通正面子弹，逼玩家绕背 / 踢桶 / 2D跳起越盾或翻滚背刺 / 1D斗牛破盾！
     if (
       this.type === 'aegis' && !isProc && bullet && !bullet.isParried && !bullet.isRiftShot &&
       !(this.stunTimer > 0) && !(this.voidStunTimer > 0) && !this.duelStunned &&
       !(G.DimWar && G.DimWar.isDuelTarget && G.DimWar.isDuelTarget(this))
     ) {
-      var inAng = Math.atan2(bullet.y - this.y, bullet.x - this.x);
-      var diffA = inAng - (Number.isFinite(this.facingAngle) ? this.facingAngle : 0);
-      while (diffA > Math.PI) diffA -= Math.PI * 2;
-      while (diffA < -Math.PI) diffA += Math.PI * 2;
-      if (Math.abs(diffA) <= 1.12) {
-        this.hitFlash = 0.04;
-        if (G.game) {
-          G.game.spawnParticles(bullet.x, bullet.y, '#f5c242', 6, 210);
-          if ((this._blockTxtCd || 0) <= 0) {
-            this._blockTxtCd = 0.45;
-            G.game.spawnText(this.x, this.y - this.radius - 14, '🛡 弹盾! 绕背/爆破', '#f5c242', 13);
+      var in2DShield = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
+      var highBypass = in2DShield && ((bullet.z || 0) - (this.z || 0) > 26);
+      if (!highBypass) {
+        var inAng = in2DShield
+          ? ((bullet.x >= this.x) ? 0 : Math.PI)
+          : Math.atan2(bullet.y - this.y, bullet.x - this.x);
+        var fAng = in2DShield
+          ? ((Math.cos(Number.isFinite(this.facingAngle) ? this.facingAngle : 0) >= 0) ? 0 : Math.PI)
+          : (Number.isFinite(this.facingAngle) ? this.facingAngle : 0);
+        var diffA = inAng - fAng;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+        if (Math.abs(diffA) <= 1.12) {
+          this.hitFlash = 0.04;
+          if (G.game) {
+            G.game.spawnParticles(bullet.x, in2DShield ? G.DimCinema.st.anchorY - (bullet.z || 0) : bullet.y, '#f5c242', 6, 210);
+            if ((this._blockTxtCd || 0) <= 0) {
+              this._blockTxtCd = 0.45;
+              G.game.spawnText(this.x, this.y - this.radius - 14, '🛡 弹盾! 绕背/爆破', '#f5c242', 13);
+            }
           }
+          if (G.SFX) G.SFX.play('hitShield', { pitch: 1.2 });
+          return;
         }
-        if (G.SFX) G.SFX.play('hitShield', { pitch: 1.2 });
-        return;
       }
     }
     if (!isProc && G.M15 && G.M15.onPlayerHitEnemy && G.M15.onPlayerHitEnemy(this, !!(bullet && bullet.isCrit))) {
@@ -1148,12 +1157,13 @@
       spd *= 0.32;
     }
 
+    var in2DEnemy = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
     if (this.type === 'melee') {
       moveX = nx * spd;
-      moveY = ny * spd;
+      moveY = in2DEnemy ? 0 : (ny * spd);
     } else if (this.type === 'aegis') {
       // 重盾推进者：缓慢转身（便于玩家冲刺绕背/翻滚背刺），稳定举盾压进
-      var tgtAng = Math.atan2(dy, dx);
+      var tgtAng = in2DEnemy ? (dx >= 0 ? 0 : Math.PI) : Math.atan2(dy, dx);
       if (!Number.isFinite(this.facingAngle)) this.facingAngle = tgtAng;
       var da = tgtAng - this.facingAngle;
       while (da > Math.PI) da -= Math.PI * 2;
@@ -1161,14 +1171,16 @@
       var maxTurn = 2.4 * dt;
       this.facingAngle += G.Util.clamp(da, -maxTurn, maxTurn);
       moveX = Math.cos(this.facingAngle) * spd;
-      moveY = Math.sin(this.facingAngle) * spd;
+      moveY = in2DEnemy ? 0 : (Math.sin(this.facingAngle) * spd);
     } else if (this.type === 'sniper') {
       var sCfg = G.CFG.enemies.sniper;
       if (this.telegraphTimer > 0) {
         this.telegraphTimer -= dt;
-        // 最后 0.24s 锁死弹道角度，让玩家在 SUPERHOT 读弹态下冲刺横闪就能帅气躲开激光狙！
+        // 最后 0.24s 锁死弹道角度（2D 模式下精准追踪玩家 Z 高度，支持跳台对狙！）
         if (this.telegraphTimer > 0.24) {
-          this.sniperBeamAngle = Math.atan2(dy, dx);
+          this.sniperBeamAngle = in2DEnemy
+            ? Math.atan2(-((focusTgt.z || 0) - (this.z || 0)), dx)
+            : Math.atan2(dy, dx);
           this.facingAngle = this.sniperBeamAngle;
         }
         moveX = 0; moveY = 0;
@@ -1176,24 +1188,26 @@
           this.fireSniperBolt(player);
         }
       } else {
-        if (dist > sCfg.preferDist) { moveX = nx * spd; moveY = ny * spd; }
-        else if (dist < sCfg.retreatDist) { moveX = -nx * spd * 0.9; moveY = -ny * spd * 0.9; }
-        else { moveX = -ny * spd * 0.45 * this.strafeDir; moveY = nx * spd * 0.45 * this.strafeDir; }
+        if (dist > sCfg.preferDist) { moveX = nx * spd; moveY = in2DEnemy ? 0 : (ny * spd); }
+        else if (dist < sCfg.retreatDist) { moveX = -nx * spd * 0.9; moveY = in2DEnemy ? 0 : (-ny * spd * 0.9); }
+        else { moveX = in2DEnemy ? 0 : (-ny * spd * 0.45 * this.strafeDir); moveY = in2DEnemy ? 0 : (nx * spd * 0.45 * this.strafeDir); }
         this.fireTimer -= dt;
         if (this.fireTimer <= 0 && dist < 820) {
           this.telegraphTimer = sCfg.telegraphTime;
           this.fireTimer = sCfg.fireCooldown;
-          this.sniperBeamAngle = Math.atan2(dy, dx);
+          this.sniperBeamAngle = in2DEnemy
+            ? Math.atan2(-((focusTgt.z || 0) - (this.z || 0)), dx)
+            : Math.atan2(dy, dx);
         }
       }
     } else if (this.type === 'rammer') {
       if (this.ramActive > 0) {
         this.ramActive -= dt;
         moveX = Math.cos(this.ramAngle) * 560;
-        moveY = Math.sin(this.ramAngle) * 560;
+        moveY = in2DEnemy ? 0 : (Math.sin(this.ramAngle) * 560);
         this.facingAngle = this.ramAngle;
-        // 冲撞途中撞击炸药桶直接引爆，撞击掩体则炸碎掩体并自爆！
-        if (G.Cover) {
+        // 3D 模式下冲撞炸药桶直接引爆，撞柱碎柱并自爆（2D 模式下柱子已折叠为平台，杜绝撞击隐形柱子！）
+        if (!in2DEnemy && G.Cover) {
           var bars = G.Cover.getBarrels ? G.Cover.getBarrels() : [];
           for (var rbi = 0; rbi < bars.length; rbi++) {
             var rb = bars[rbi];
@@ -1207,6 +1221,7 @@
           for (var rpi = 0; rpi < pils.length; rpi++) {
             var rp = pils[rpi];
             if (!rp.dead && G.Util.dist(this.x, this.y, rp.x, rp.y) < this.radius + rp.r + 6) {
+              if (G.Cover.damagePillar) G.Cover.damagePillar(rp, 999, this.ramAngle);
               this.ramActive = 0;
               this.hp = 0;
               this.dead = true;
@@ -1217,7 +1232,7 @@
         }
       } else if (this.ramTelegraph > 0) {
         this.ramTelegraph -= dt;
-        if (this.ramTelegraph > 0.18) this.ramAngle = Math.atan2(dy, dx);
+        if (this.ramTelegraph > 0.18) this.ramAngle = in2DEnemy ? (dx >= 0 ? 0 : Math.PI) : Math.atan2(dy, dx);
         this.facingAngle = this.ramAngle;
         this.squashX = 1.25; this.squashY = 0.78;
         if (this.ramTelegraph <= 0) {
@@ -1227,11 +1242,11 @@
         }
       } else {
         moveX = nx * spd;
-        moveY = ny * spd;
+        moveY = in2DEnemy ? 0 : (ny * spd);
         this.ramCd -= dt;
         if (this.ramCd <= 0 && dist < 380 && dist > 75) {
           this.ramTelegraph = 0.62;
-          this.ramAngle = Math.atan2(dy, dx);
+          this.ramAngle = in2DEnemy ? (dx >= 0 ? 0 : Math.PI) : Math.atan2(dy, dx);
         }
       }
     } else {

@@ -392,14 +392,14 @@
 
   function resolveCircle(ent, allowCrush) {
     if (!ent || ent.dead) return;
+    // 2D 横版模式下，3D 柱子/木板已折叠为 2D 悬空高台且 3D 掩体层已隐藏，彻底跳过 3D 地面水平阻挡（杜绝隐形墙卡死！）
+    if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) return;
     var w = G.CFG.world;
     var er = ent.radius || 15;
     var isPlayer = ent === (G.game && G.game.player);
     var moveEr = isPlayer ? (er * 0.88) : (er * 0.94);
     var isAirborne = (ent.z || 0) >= 24;
-    var in2DPlayer = isPlayer && !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
-    var bypass2D = isPlayer && !!(G.DimCinema && G.DimCinema.canBypassSolidIn2D && G.DimCinema.canBypassSolidIn2D(ent));
-    if (bypass2D || (in2DPlayer && isAirborne)) return;
+    if (isAirborne) return;
     var i, c, dx, dy, minD, d2, d, nx, ny;
 
     if (!isAirborne) {
@@ -416,17 +416,11 @@
             damagePillar(c, c.hp + 999, Number.isFinite(cAng) ? cAng : 0);
             continue;
           }
-          if (in2DPlayer) {
-            nx = dx >= 0 ? 1 : -1;
-            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-            ent.y = G.DimCinema.st.anchorY;
-          } else {
-            d = Math.sqrt(d2);
-            if (d > 0.001) { nx = dx / d; ny = dy / d; }
-            else { nx = 1; ny = 0; }
-            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-            ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
-          }
+          d = Math.sqrt(d2);
+          if (d > 0.001) { nx = dx / d; ny = dy / d; }
+          else { nx = 1; ny = 0; }
+          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
+          ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
         }
       }
 
@@ -441,7 +435,7 @@
             damageWood(c, c.hp + 999);
             continue;
           }
-          resolveCircleVsRect(ent, c.x, c.y, hw, hh, moveEr, in2DPlayer);
+          resolveCircleVsRect(ent, c.x, c.y, hw, hh, moveEr, false);
         }
       }
 
@@ -463,17 +457,11 @@
             damageBarrel(c, c.hp + 10, kickA, 580);
             continue;
           }
-          if (in2DPlayer) {
-            nx = dx >= 0 ? 1 : -1;
-            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-            ent.y = G.DimCinema.st.anchorY;
-          } else {
-            d = Math.sqrt(d2);
-            if (d > 0.001) { nx = dx / d; ny = dy / d; }
-            else { nx = 1; ny = 0; }
-            ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
-            ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
-          }
+          d = Math.sqrt(d2);
+          if (d > 0.001) { nx = dx / d; ny = dy / d; }
+          else { nx = 1; ny = 0; }
+          ent.x = U.clamp(c.x + nx * minD, er, w.width - er);
+          ent.y = U.clamp(c.y + ny * minD, er, w.height - er);
         }
       }
     }
@@ -506,13 +494,32 @@
       var bz = b.z || 0;
       var hitSomething = false;
 
-      // 2D 模式下，飞行高度 >= 30 的子弹直接越过地面障碍物（真正实现 2D 跳起越柱爆头！）
-      if (in2DBul && bz >= 30) continue;
+      // 玩家子弹击中休眠/预警态的地刺或烈焰喷口：瞬间过载弹出（同步兼容 2D 横版地面投影陷阱！）
+      if (b.isPlayer && !b.isProcBullet) {
+        for (var ti = 0; ti < st.traps.length; ti++) {
+          var trB = st.traps[ti];
+          if (trB.kind === 'acid' || trB.state === 'ACTIVE') continue;
+          var hitTrapB = in2DBul
+            ? ((!(G.DimCinema.isPointIn2DLane) || G.DimCinema.isPointIn2DLane(trB.y)) && Math.abs(b.x - trB.x) < trB.r * 0.90 && bz < 26)
+            : (U.dist(b.x, b.y, trB.x, trB.y) < trB.r * 0.85);
+          if (hitTrapB) {
+            trB.state = 'ACTIVE';
+            trB.phaseTimer = 1.45;
+            trB.overdrive = 1.45;
+            if (G.game && G.game.spawnParticles) G.game.spawnParticles(trB.x, in2DBul ? G.DimCinema.st.anchorY : trB.y, '#f5c242', 8, 180);
+            if (G.game && G.game.spawnText) G.game.spawnText(trB.x, (in2DBul ? G.DimCinema.st.anchorY : trB.y) - 24, '⚡ 机关过载!', '#f5c242', 13);
+            if (G.SFX) G.SFX.play('uiClick');
+            break;
+          }
+        }
+      }
+
+      // 2D 模式下 3D 柱子/木板/油桶已隐藏，不再拦截 2D 子弹（杜绝打中隐形空气墙！）
+      if (in2DBul) continue;
 
       for (var k = 0; k < st.barrels.length; k++) {
         var bar = st.barrels[k];
         if (bar.dead) continue;
-        if (in2DBul && bz >= 22) continue;
         if (U.dist(b.x, b.y, bar.x, bar.y) < br + bar.r + 3) {
           damageBarrel(bar, b.isPlayer ? (b.damage || 24) : 14, b.angle, b.isPlayer ? 460 : 120);
           if (b.isPlayer && b.pierceLeft > 0) b.pierceLeft -= 1;
@@ -522,23 +529,6 @@
         }
       }
       if (hitSomething || b.dead) continue;
-
-      // 玩家子弹击中休眠/预警态的地刺或烈焰喷口：瞬间过载弹出，主动把陷阱当武器阴怪！
-      if (b.isPlayer && !b.isProcBullet) {
-        for (var ti = 0; ti < st.traps.length; ti++) {
-          var trB = st.traps[ti];
-          if (trB.kind === 'acid' || trB.state === 'ACTIVE') continue;
-          if (U.dist(b.x, b.y, trB.x, trB.y) < trB.r * 0.85) {
-            trB.state = 'ACTIVE';
-            trB.phaseTimer = 1.45;
-            trB.overdrive = 1.45;
-            if (G.game && G.game.spawnParticles) G.game.spawnParticles(trB.x, trB.y, '#f5c242', 8, 180);
-            if (G.game && G.game.spawnText) G.game.spawnText(trB.x, trB.y - 24, '⚡ 机关过载!', '#f5c242', 13);
-            if (G.SFX) G.SFX.play('uiClick');
-            break;
-          }
-        }
-      }
 
       if (b.isPlayer && b.isMissile) continue;
       // WOOD 开放式木板：精确 AABB 矩形穿射（与视觉 68×20 严丝合缝）
@@ -680,7 +670,7 @@
         for (var ei = 0; ei < allHostiles.length; ei++) {
           var en = allHostiles[ei];
           if (!en || en.dead || en.isVoidMirror || en.fakeDeathInvuln) continue;
-          if (in2D && (en.z || 0) > 14) continue;
+          if (in2D && ((en.z || 0) > 14 || (!en._in2DLane && Math.abs(en.y - G.DimCinema.st.anchorY) > 130))) continue;
           var eIn = in2D
             ? ((!(G.DimCinema.isPointIn2DLane) || G.DimCinema.isPointIn2DLane(tr.y)) && Math.abs(en.x - tr.x) <= tr.r + (en.radius || 15) * 0.65)
             : (U.dist(en.x, en.y, tr.x, tr.y) <= tr.r + (en.radius || 15) * 0.72);
@@ -1126,6 +1116,7 @@
     spawnTrap: spawnTrap,
     spawnWood: spawnWood,
     detonateBarrel: detonateBarrel,
+    damagePillar: damagePillar,
     isNearCoverEdge: isNearCoverEdge,
     getPillars: function () { return st.pillars; },
     getBarrels: function () { return st.barrels; },

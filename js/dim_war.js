@@ -157,6 +157,22 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       if (!c || c.dead) continue;
+      if (c.w && c.h) {
+        var hw = c.w * 0.5, hh = c.h * 0.5;
+        var cx = U.clamp(p.x, c.x - hw, c.x + hw);
+        var cy = U.clamp(p.y, c.y - hh, c.y + hh);
+        var rdx = p.x - cx, rdy = p.y - cy, rd2 = rdx * rdx + rdy * rdy;
+        if (rd2 < (r + 3) * (r + 3)) {
+          if (rd2 > 0.001) {
+            var rd = Math.sqrt(rd2), pushR = (r + 4) - rd;
+            p.x = U.clamp(p.x + (rdx / rd) * pushR, r, w.width - r);
+            p.y = U.clamp(p.y + (rdy / rd) * pushR, r, w.height - r);
+          } else {
+            p.y = U.clamp(c.y + (p.y >= c.y ? (hh + r + 4) : -(hh + r + 4)), r, w.height - r);
+          }
+        }
+        continue;
+      }
       var dx = p.x - c.x, dy = p.y - c.y, minD = r + c.r + 4, d2 = dx * dx + dy * dy;
       if (d2 < minD * minD) {
         var d = Math.sqrt(d2), nx = d > 0.001 ? dx / d : 1, ny = d > 0.001 ? dy / d : 0;
@@ -277,7 +293,7 @@
       endS = (Math.abs(cPos - pS) >= Math.abs(cNeg - pS)) ? cPos : cNeg;
     }
 
-    p.x = ox + ux * pS; p.y = oy + uy * pS; p.z = 0; p.vz = 0;
+    p.x = ox + ux * pS; p.y = oy + uy * pS; p.z = 0; p.vz = 0; p.sentryFlying = false;
     var d = _duelObj;
     d.target = tgt; d.ox = ox; d.oy = oy; d.ux = ux; d.uy = uy;
     d.minS = bounds.minS; d.maxS = bounds.maxS; d.playerS = pS; d.targetS = endS; d.targetEndS = endS;
@@ -455,6 +471,8 @@
       }
     }
     var meta = DIM_META[st.dim];
+    p.sentryFlying = false;
+    if (st.dim === '3D') ensureSafePos(p);
     if (G.game && G.game.spawnParticles) G.game.spawnParticles(p.x, p.y, meta.color, 10, 180);
     if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('切换至 ' + meta.label + ' · 跨维破势 3s', meta.color, 15);
     if (G.SFX) G.SFX.play(st.dim === '3D' ? 'dimSwitch3d' : 'dimSwitch25d');

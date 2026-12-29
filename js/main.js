@@ -771,6 +771,7 @@
   G.setState = function (next) {
     if (next !== 'PLAYING') {
       hitstopTimer = 0;
+      if (game.player) game.player.sentryFlying = false;
       if (G.VoidCore && G.VoidCore.cancelScope) G.VoidCore.cancelScope(false);
     }
     if (next !== 'LAW_PICK') {
