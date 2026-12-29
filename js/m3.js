@@ -1429,7 +1429,12 @@
     if (isPod) parts.push('单人逃生舱（已弃置物资包 · 保全战备与首饰）');
     dom.extractBreakdown.textContent = parts.join(' + ');
     if (dom.extractTag) {
-      dom.extractTag.textContent = isPod ? 'EMERGENCY POD · 弃包保装撤离' : 'EXTRACTION COMPLETE';
+      var remCl = (G.DimCollapse && G.DimCollapse.getRemaining) ? G.DimCollapse.getRemaining() : 999;
+      var isClutchWin = !isPod && (remCl <= 25 || clutchMult >= 1.7);
+      dom.extractTag.textContent = isPod
+        ? 'EMERGENCY POD · 弃包保装撤离'
+        : (isClutchWin ? '⚡ CLUTCH EXTRACTION · 压哨绝命生还!' : 'EXTRACTION COMPLETE');
+      dom.extractTag.classList.toggle('is-clutch-tag', isClutchWin);
     }
     if (dom.extractContinue) {
       dom.extractContinue.classList.toggle('hidden', !!isPod);
@@ -1450,6 +1455,13 @@
 
   M3.spawnFurnace = spawnFurnace;
   M3.spawnBeacon = spawnBeacon;
+  M3.getBeaconClimax = function () {
+    var b = M3.beacon;
+    if (!b || b.completed || !b.progress || b.progress <= 0) return { active: false, frac: 0, remain: 99, urgent: false };
+    var tot = b.chargeTime || (CFG().beacon && CFG().beacon.chargeTime) || 8;
+    var rem = Math.max(0, tot - b.progress);
+    return { active: true, frac: U.clamp(b.progress / tot, 0, 1), remain: rem, urgent: rem <= 4.0 };
+  };
   M3.triggerExtraction = triggerExtraction;
   M3.triggerBeaconExtract = function () {
     if (G.M15 && G.M15.isOvertimeActive && G.M15.isOvertimeActive()) return false;

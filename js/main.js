@@ -79,6 +79,7 @@
     left: false,
     right: false,
     isFiring: false,
+    jumpHeld: false,
     clientX: window.innerWidth * 0.5,
     clientY: window.innerHeight * 0.5,
     mouseX: window.innerWidth * 0.5,
@@ -758,6 +759,7 @@
 
   G.game = game;
   G.triggerHitstop = function (sec) { game.addHitstop(sec); };
+  G.isJumpHeld = function () { return !!input.jumpHeld; };
 
   // 统一互斥状态机接口：G.state 始终与 game.state 同步
   Object.defineProperty(G, 'state', {
@@ -770,6 +772,14 @@
     if (next !== 'PLAYING') {
       hitstopTimer = 0;
       if (G.VoidCore && G.VoidCore.cancelScope) G.VoidCore.cancelScope(false);
+    }
+    if (next !== 'LAW_PICK') {
+      var lpEl = document.getElementById('law-pick-overlay');
+      if (lpEl) lpEl.classList.add('hidden');
+    }
+    var mobPad = document.getElementById('mobile-touch-controls');
+    if (mobPad && document.body.classList.contains('is-touch-device')) {
+      mobPad.classList.toggle('hidden', next !== 'PLAYING');
     }
     if ((next === 'LOBBY' || next === 'DEAD' || next === 'EXTRACTED') && G.DimWar && G.DimWar.isIn1D && G.DimWar.isIn1D() && G.DimWar.exit1D) {
       G.DimWar.exit1D('2.5D');
@@ -841,6 +851,7 @@
     input.left = false;
     input.right = false;
     input.isFiring = false;
+    input.jumpHeld = false;
     if (G.M14 && G.M14.cancelSalvage) G.M14.cancelSalvage(true);
   }
 
@@ -914,6 +925,15 @@
       }
     }
     if (G.state === 'LOBBY') return;
+    if (G.state === 'LAW_PICK') {
+      if (!e.repeat && G.LawCores) {
+        if (e.code === 'Digit1' && G.LawCores.chooseDraftIndex) { e.preventDefault(); G.LawCores.chooseDraftIndex(0); }
+        else if (e.code === 'Digit2' && G.LawCores.chooseDraftIndex) { e.preventDefault(); G.LawCores.chooseDraftIndex(1); }
+        else if (e.code === 'Digit3' && G.LawCores.chooseDraftIndex) { e.preventDefault(); G.LawCores.chooseDraftIndex(2); }
+        else if (e.code === 'Escape' && G.LawCores.chooseDraftIndex) { e.preventDefault(); G.LawCores.chooseDraftIndex(0); }
+      }
+      return;
+    }
     var scopeOn = !!(G.VoidCore && G.VoidCore.isScopeActive && G.VoidCore.isScopeActive());
     if (scopeOn) {
       if (e.code === 'Escape' && !e.repeat) {
@@ -1018,7 +1038,8 @@
     }
     if (e.code === 'Space') {
       e.preventDefault();
-      if (G.state === 'PLAYING' && game.player) {
+      input.jumpHeld = true;
+      if (!e.repeat && G.state === 'PLAYING' && game.player) {
         var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
         var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
         var curDim = (G.DimWar && G.DimWar.getDim) ? G.DimWar.getDim() : '3D';
@@ -1048,8 +1069,9 @@
     if (e.code === 'KeyW' || e.code === 'ArrowUp') {
       if (e.code === 'ArrowUp') e.preventDefault();
       input.up = true;
-      if (!e.repeat && G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) {
-        G.DimCinema.trigger2DAction(game.player, false);
+      if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) {
+        input.jumpHeld = true;
+        if (!e.repeat) G.DimCinema.trigger2DAction(game.player, false);
       }
     }
     else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
@@ -1072,9 +1094,11 @@
   window.addEventListener('keyup', function (e) {
     if (e.code === 'KeyW' || e.code === 'ArrowUp') {
       input.up = false;
+      if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) input.jumpHeld = false;
       if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
     }
     else if (e.code === 'Space') {
+      input.jumpHeld = false;
       if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
     }
     else if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
@@ -1163,7 +1187,13 @@
       game.wave >= wCfg.rangedStartWave
         ? Math.min(wCfg.rangedMaxRatio, wCfg.rangedBaseRatio + (game.wave - 1) * 0.03)
         : 0;
-    var type = Math.random() < rangedRatio ? 'ranged' : 'melee';
+    // 5 态机制生态矩阵：混入重盾 Aegis / 自爆冲撞 Rammer / 折光狙 Sniper，驱动绕背/踢桶/切维破局
+    var rollT = Math.random();
+    var type = 'melee';
+    if (game.wave >= 2 && rollT < 0.14) type = 'sniper';
+    else if (rollT < (game.wave >= 2 ? 0.28 : 0.16)) type = 'aegis';
+    else if (rollT < (game.wave >= 2 ? 0.42 : 0.30)) type = 'rammer';
+    else if (Math.random() < rangedRatio) type = 'ranged';
     var en = new G.Enemy(sx, sy, type, game.wave);
     if (G.DimWar && G.DimWar.assignEnemyDim) G.DimWar.assignEnemyDim(en);
     if (elite) G.Items.applyElite(en);
@@ -1945,6 +1975,122 @@
     }
     requestAnimationFrame(loop);
   }
+
+  // 移动端轻量虚拟摇杆与动作按钮（仅在触屏设备显示，桌面零干扰）
+  function initMobileTouchControls() {
+    var hasTouch = ('ontouchstart' in window) || ((navigator && navigator.maxTouchPoints) > 0);
+    if (!hasTouch) return;
+    document.body.classList.add('is-touch-device');
+    var stickZone = document.getElementById('mobile-stick-zone');
+    var knob = document.getElementById('mobile-stick-knob');
+    var fireBtn = document.getElementById('mob-btn-fire');
+    var dashBtn = document.getElementById('mob-btn-dash');
+    var dim2Btn = document.getElementById('mob-btn-dim2d');
+    var dim1Btn = document.getElementById('mob-btn-dim1d');
+    var stickId = null;
+    if (stickZone && knob) {
+      var updateStick = function (t) {
+        var r = stickZone.getBoundingClientRect();
+        var cx = r.left + r.width * 0.5;
+        var cy = r.top + r.height * 0.5;
+        var dx = t.clientX - cx;
+        var dy = t.clientY - cy;
+        var maxR = Math.max(24, r.width * 0.36);
+        var dist = Math.hypot(dx, dy) || 1;
+        var cl = Math.min(maxR, dist);
+        var nx = (dx / dist) * (cl / maxR);
+        var ny = (dy / dist) * (cl / maxR);
+        knob.style.transform = 'translate(' + Math.round(nx * maxR) + 'px,' + Math.round(ny * maxR) + 'px)';
+        input.left = nx < -0.26;
+        input.right = nx > 0.26;
+        input.up = ny < -0.26;
+        input.down = ny > 0.26;
+        // 触屏自动瞄准最近敌人，否则朝移动方向瞄准
+        var near = game.player ? findNearestHostile(game.player.x, game.player.y, 760, null) : null;
+        if (near && game.camera) {
+          input.worldMouseX = near.x;
+          input.worldMouseY = near.y;
+          input.mouseX = (near.x - game.camera.x) + game.viewW * 0.5;
+          input.mouseY = (near.y - game.camera.y) + game.viewH * 0.5;
+        } else if (game.player && (Math.abs(nx) > 0.2 || Math.abs(ny) > 0.2)) {
+          input.worldMouseX = game.player.x + nx * 240;
+          input.worldMouseY = game.player.y + ny * 240;
+        }
+      };
+      stickZone.addEventListener('touchstart', function (e) {
+        if (G.SFX) G.SFX.unlock();
+        if (stickId === null && e.changedTouches && e.changedTouches[0]) {
+          e.preventDefault();
+          stickId = e.changedTouches[0].identifier;
+          updateStick(e.changedTouches[0]);
+        }
+      }, { passive: false });
+      stickZone.addEventListener('touchmove', function (e) {
+        if (stickId === null) return;
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === stickId) {
+            e.preventDefault();
+            updateStick(e.changedTouches[i]);
+            break;
+          }
+        }
+      }, { passive: false });
+      var endStick = function (e) {
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === stickId) {
+            stickId = null;
+            knob.style.transform = 'translate(0px, 0px)';
+            input.left = input.right = input.up = input.down = false;
+            break;
+          }
+        }
+      };
+      stickZone.addEventListener('touchend', endStick);
+      stickZone.addEventListener('touchcancel', endStick);
+    }
+    if (fireBtn) {
+      fireBtn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        if (G.SFX) G.SFX.unlock();
+        input.isFiring = true;
+        if (G.TimeFlow && G.TimeFlow.firePulse) G.TimeFlow.firePulse(0.18);
+      }, { passive: false });
+      var stopFire = function () { input.isFiring = false; };
+      fireBtn.addEventListener('touchend', stopFire);
+      fireBtn.addEventListener('touchcancel', stopFire);
+    }
+    if (dashBtn) {
+      dashBtn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        input.jumpHeld = true;
+        if (G.state === 'PLAYING' && game.player) {
+          var in2 = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
+          if (in2) G.DimCinema.trigger2DAction(game.player, false);
+          else if (game.player.heroId === 'sentry' && G.DimWar && G.DimWar.tryJump) G.DimWar.tryJump();
+          else game.player.tryDash((input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0));
+        }
+      }, { passive: false });
+      var stopJump = function () {
+        input.jumpHeld = false;
+        if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
+      };
+      dashBtn.addEventListener('touchend', stopJump);
+      dashBtn.addEventListener('touchcancel', stopJump);
+    }
+    if (dim2Btn) {
+      dim2Btn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        if (G.state === 'PLAYING' && G.DimWar && G.DimWar.toggle3D2D) G.DimWar.toggle3D2D();
+      }, { passive: false });
+    }
+    if (dim1Btn) {
+      dim1Btn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        if (G.state === 'PLAYING' && G.DimWar && G.DimWar.switchDim) G.DimWar.switchDim('1D');
+      }, { passive: false });
+    }
+  }
+  initMobileTouchControls();
 
   if (G.Stash && G.Stash.init) G.Stash.init();
   if (G.MetaUI && G.MetaUI.init) G.MetaUI.init();

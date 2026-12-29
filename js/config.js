@@ -199,6 +199,37 @@
         accent: '#e3b8ff',
         knockbackResist: 0.15
       },
+      aegis: {
+        radius: 19,
+        hp: 96,
+        speed: 106,
+        contactDamage: 18,
+        color: '#1e293b',
+        accent: '#f5c242',
+        knockbackResist: 0.72
+      },
+      sniper: {
+        radius: 16,
+        hp: 44,
+        speed: 112,
+        contactDamage: 10,
+        preferDist: 470,
+        retreatDist: 300,
+        fireCooldown: 2.75,
+        telegraphTime: 1.05,
+        color: '#ff1e3c',
+        accent: '#fff1b8',
+        knockbackResist: 0.18
+      },
+      rammer: {
+        radius: 15,
+        hp: 48,
+        speed: 158,
+        contactDamage: 22,
+        color: '#ff5a1f',
+        accent: '#ffd86b',
+        knockbackResist: 0.25
+      },
       separationForce: 150
     },
 
@@ -553,8 +584,8 @@
       visual: 'sentry',
       accent: '#ffd24a',
       weaponDesc: '虚无射线 · ±1.5° · 射速 1.15x · 高风险技能爆发',
-      passiveName: '虚无侵蚀',
-      passiveDesc: '[F/V] 降维爆伤(耗血) · [Q] 蓄力死光(耗血6%) · 满侵蚀全伤+25%招化身',
+      passiveName: '虚无侵蚀 · 滞空飞行',
+      passiveDesc: '长按[Space]虚空滞空飞行(最多1s · 越障/躲陷阱) · [F/V]降维爆伤 · [Q]蓄力死光',
       baseProjectiles: 1,
       spreadDeg: 1.5,
       fireRateMult: 1.15,

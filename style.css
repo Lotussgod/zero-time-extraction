@@ -8424,6 +8424,369 @@ body.in-lobby .m15-belt-hud { display: none; }
   background: #ffffff;
 }
 
+/* =====================================================================
+   V22：极速法则 3 选 1 弹窗 + 双核连携徽章 + P5 战报评级卡 + 触屏虚拟操控
+   ===================================================================== */
+.law-core-pill.is-synergy {
+  background: #0b0f1a;
+  color: #f5c242;
+  border: 2px solid #ff2a4b;
+  border-left: 4px solid #f5c242;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 3px 3px 0 #ff2a4b;
+}
+
+#law-pick-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(7, 10, 18, 0.78);
+}
+
+#law-pick-overlay.hidden {
+  display: none;
+}
+
+.law-pick-modal {
+  width: min(820px, 94vw);
+  padding: 20px 22px 22px;
+  background: #faf6ee;
+  border: 3px solid #070a12;
+  box-shadow: 10px 10px 0 #e5ae3c;
+  color: #0b0f1a;
+}
+
+.law-pick-head {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #070a12;
+}
+
+.law-pick-kicker {
+  display: inline-block;
+  padding: 2px 8px;
+  margin-bottom: 6px;
+  background: #0b0f1a;
+  color: #f5c242;
+  font-size: 11px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  transform: skewX(-8deg);
+}
+
+.law-pick-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #0b0f1a;
+}
+
+.law-pick-head kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  background: #0b0f1a;
+  color: #f5c242;
+  font-size: 13px;
+  font-weight: 900;
+  border: 1.5px solid #e5ae3c;
+}
+
+.law-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.law-pick-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 14px 14px;
+  text-align: left;
+  background: #0b0f1a;
+  color: #faf6ee;
+  border: 2.5px solid #070a12;
+  border-top: 5px solid #f5c242;
+  box-shadow: 5px 5px 0 #070a12;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.law-pick-card:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 8px 0 #ff2a4b;
+}
+
+.law-pick-key {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 1px 6px;
+  background: #f5c242;
+  color: #070a12;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.law-pick-ico {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.law-pick-name {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.law-pick-tag {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.law-pick-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #d6dde9;
+  margin-top: 2px;
+}
+
+.law-pick-syn {
+  margin-top: auto;
+  width: 100%;
+  padding: 5px 7px;
+  background: #ff2a4b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  border: 1.5px solid #f5c242;
+}
+
+/* P5 结算战报评级卡 & 压哨标签 */
+.is-clutch-tag {
+  background: #ff2a4b !important;
+  color: #fff6cc !important;
+  padding: 2px 10px;
+  display: inline-block;
+  transform: skewX(-8deg);
+  border: 2px solid #070a12;
+  box-shadow: 4px 4px 0 #f5c242;
+}
+
+.p5-report-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 6px 0 8px;
+  background: #0b0f1a;
+  color: #faf6ee;
+  border: 2.5px solid #070a12;
+  box-shadow: 5px 5px 0 #e5ae3c;
+}
+
+.p5-report-card.is-compact {
+  margin: 8px auto 10px;
+  max-width: 520px;
+}
+
+.p5-grade-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 4px 8px;
+  background: #ff2a4b;
+  border: 2px solid #f5c242;
+  transform: skewX(-8deg);
+  flex-shrink: 0;
+}
+
+.p5-grade-kicker {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fff2b8;
+}
+
+.p5-grade-box strong {
+  font-size: 24px;
+  line-height: 1.05;
+  font-weight: 900;
+  font-style: italic;
+  color: #ffffff;
+}
+
+.p5-grade-box strong.grade-splus {
+  color: #ffe46b;
+}
+
+.p5-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.p5-metric-chip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  border-bottom: 1px dashed rgba(245, 194, 66, 0.25);
+  padding-bottom: 2px;
+}
+
+.p5-metric-chip span {
+  color: #a9b8cf;
+  font-weight: 700;
+}
+
+.p5-metric-chip b {
+  color: #f5c242;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.p5-copy-btn {
+  padding: 6px 10px;
+  background: #f5c242;
+  color: #070a12;
+  border: 2px solid #070a12;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.p5-copy-btn:hover {
+  background: #ff2a4b;
+  color: #ffffff;
+}
+
+/* 移动端轻量触屏虚拟操控（桌面默认完全隐藏） */
+.mobile-touch-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.is-touch-device .mobile-touch-controls:not(.hidden) {
+  display: block;
+}
+
+.mobile-rotate-tip {
+  display: none;
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  background: #0b0f1a;
+  color: #f5c242;
+  border: 2px solid #f5c242;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (orientation: portrait) and (max-width: 680px) {
+  body.is-touch-device .mobile-rotate-tip {
+    display: block;
+  }
+}
+
+.mobile-stick-zone {
+  position: fixed;
+  left: 18px;
+  bottom: 22px;
+  width: 124px;
+  height: 124px;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-stick-base {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(11, 15, 26, 0.56);
+  border: 2.5px solid #f5c242;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-stick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f5c242;
+  border: 2.5px solid #070a12;
+}
+
+.mobile-action-pad {
+  position: fixed;
+  right: 16px;
+  bottom: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, 68px);
+  gap: 8px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.mob-btn {
+  height: 52px;
+  background: rgba(11, 15, 26, 0.86);
+  color: #faf6ee;
+  border: 2px solid #f5c242;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #070a12;
+}
+
+.mob-btn.is-fire {
+  background: #ff2a4b;
+  color: #ffffff;
+  border-color: #070a12;
+}
+
+.mob-btn.is-dash {
+  background: #f5c242;
+  color: #070a12;
+  border-color: #070a12;
+}
+
+@media (max-width: 720px) {
+  .law-pick-grid {
+    grid-template-columns: 1fr;
+  }
+  .p5-report-card {
+    flex-wrap: wrap;
+  }
+}
+
 
 
 

@@ -287,6 +287,30 @@
     d.aiState = 'APPROACH'; d.aiTimer = AI_APPROACH; d.chargeDir = (pS >= endS) ? 1 : -1;
     d.pattern = 'single'; d.feintPending = false; d.chargeSpeedMult = 1.0; d.patternStep = 0;
     d.exitDelay = -1; d.forceTimer = forceDuration || 0; d.freezeOthers = true; d.isBossCrimson = !!isBossCrimson; d.tickPhase = 0;
+    // 1D 轨道环境联动：将轨道 145px 内的炸药桶与尖刺机关折叠压缩成轨道节点！
+    d.railNodes = [];
+    if (G.Cover) {
+      var rBars = G.Cover.getBarrels ? G.Cover.getBarrels() : [];
+      for (var rbi = 0; rbi < rBars.length; rbi++) {
+        var rbar = rBars[rbi];
+        if (!rbar || rbar.dead) continue;
+        var bpS = (rbar.x - ox) * ux + (rbar.y - oy) * uy;
+        var bpPerp = Math.abs((rbar.x - ox) * -uy + (rbar.y - oy) * ux);
+        if (bpPerp <= 145 && bpS >= bounds.minS + 28 && bpS <= bounds.maxS - 28) {
+          d.railNodes.push({ kind: 'barrel', s: bpS, x: ox + ux * bpS, y: oy + uy * bpS, ref: rbar, dead: false, cd: 0 });
+        }
+      }
+      var rTraps = G.Cover.getTraps ? G.Cover.getTraps() : [];
+      for (var rti = 0; rti < rTraps.length; rti++) {
+        var rtr = rTraps[rti];
+        if (!rtr || rtr.kind === 'acid') continue;
+        var tpS = (rtr.x - ox) * ux + (rtr.y - oy) * uy;
+        var tpPerp = Math.abs((rtr.x - ox) * -uy + (rtr.y - oy) * ux);
+        if (tpPerp <= 145 && tpS >= bounds.minS + 28 && tpS <= bounds.maxS - 28) {
+          d.railNodes.push({ kind: rtr.kind, s: tpS, x: ox + ux * tpS, y: oy + uy * tpS, ref: rtr, dead: false, cd: 0 });
+        }
+      }
+    }
 
     clearAfterimages();
     st.dim = '1D'; st.duel = d; st.grazeTimer = 0; st.grazeInvuln = 0; st.grazeExitInvuln = 0;
@@ -818,14 +842,67 @@
     }
 
     checkBossOrPortalUnlock();
-    if (p && !(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) && ((p.z || 0) > 0 || (p.vz || 0) !== 0)) {
-      p.vz = (p.vz || 0) - GRAVITY * dt; p.z = (p.z || 0) + p.vz * dt;
-      if (p.z <= 0) { p.z = 0; p.vz = 0; }
+    if (p && !(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode())) {
+      var flyHeld3D = !!(p.heroId === 'sentry' && (p.z || 0) > 2 && G.isJumpHeld && G.isJumpHeld() && (p.sentryFlyFuel || 0) > 0);
+      if (flyHeld3D) {
+        p.sentryFlying = true;
+        p.sentryFlyFuel = Math.max(0, (p.sentryFlyFuel || 0) - dt);
+        var hoverZ = 48;
+        p.vz = (hoverZ - (p.z || 0)) * 7.5;
+        p.z = Math.max(12, (p.z || 0) + p.vz * dt);
+        if (Math.random() < dt * 14 && G.game && G.game.spawnParticles) {
+          G.game.spawnParticles(p.x, p.y + 8, '#f5c242', 1, 55);
+        }
+      } else {
+        if (p.heroId === 'sentry') p.sentryFlying = false;
+        if ((p.z || 0) > 0 || (p.vz || 0) !== 0) {
+          p.vz = (p.vz || 0) - GRAVITY * dt; p.z = (p.z || 0) + p.vz * dt;
+          if (p.z <= 0) { p.z = 0; p.vz = 0; }
+        }
+      }
     }
 
     if (st.dim === '1D' && st.duel) {
       var d = st.duel;
       d.tickPhase += dt * 4.2;
+      // 1D 轨道环境节点互动：射爆轨道油桶直接炸晕斗牛目标；诱敌踩上轨道尖刺/烈焰节点吃 2.8x 爆发！
+      if (d.railNodes && d.railNodes.length && d.target && !d.target.dead) {
+        var rBuls = (G.game && G.game.bullets) || [];
+        for (var rni = 0; rni < d.railNodes.length; rni++) {
+          var rn = d.railNodes[rni];
+          if (rn.dead) continue;
+          if (rn.cd > 0) rn.cd = Math.max(0, rn.cd - dt);
+          if (rn.kind === 'barrel') {
+            if (rn.ref && rn.ref.dead) { rn.dead = true; continue; }
+            for (var bki = 0; bki < rBuls.length; bki++) {
+              var rb1 = rBuls[bki];
+              if (!rb1 || rb1.dead || !rb1.isPlayer) continue;
+              if (Math.hypot(rb1.x - rn.x, rb1.y - rn.y) <= 26) {
+                rb1.dead = true;
+                rn.dead = true;
+                if (rn.ref && G.Cover && G.Cover.detonateBarrel) {
+                  rn.ref.x = rn.x; rn.ref.y = rn.y;
+                  G.Cover.detonateBarrel(rn.ref);
+                }
+                if (Math.abs(d.targetS - rn.s) <= 190) {
+                  d.aiState = 'STUNNED'; d.aiTimer = 1.45; d.target.duelStunned = true;
+                  if (d.target.takeDamage) d.target.takeDamage(Math.max(85, Math.round((d.target.maxHp || 120) * 0.24)), 0, null, false, true);
+                  if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('💥 1D 轨桶爆破 · 目标破防硬直!', '#f5c242', 17);
+                }
+                break;
+              }
+            }
+          } else if (rn.cd <= 0 && Math.abs(d.targetS - rn.s) <= 26) {
+            rn.cd = 1.6;
+            var tdmg = Math.max(44, Math.round((d.target.maxHp || 100) * 0.16));
+            d.target.stunTimer = Math.max(d.target.stunTimer || 0, 0.7);
+            if (d.target.takeDamage) d.target.takeDamage(tdmg, 0, null, false, true);
+            if (G.JuiceVFX && G.JuiceVFX.spawnRing) G.JuiceVFX.spawnRing(rn.x, rn.y, 6, 48, '#ff5a1f', 3.4, 0.24, false);
+            if (G.game && G.game.spawnText) G.game.spawnText(rn.x, rn.y - 24, '⚡ 轨刺重创 -' + tdmg, '#ff6b4a', 15);
+            if (G.SFX) G.SFX.play('crit', { pitch: 0.92 });
+          }
+        }
+      }
       if (d.forceTimer > 0 && (d.forceTimer = Math.max(0, d.forceTimer - dt)) <= 0 && d.exitDelay < 0) { exit1D(); return; }
       if (!d.target || d.target.dead || d.target.hp <= 0 || d.target.isUnkillableMirror || d.target.isVoidMirror) { if (d.exitDelay < 0) d.exitDelay = DUEL_EXIT_DELAY; }
       if (d.exitDelay >= 0 && (d.exitDelay -= dt) <= 0) { exit1D(); return; }
@@ -889,6 +966,39 @@
 
   function drawWorld(ctx) {
     var i, d = st.dim === '1D' ? st.duel : null;
+    // 绘制 1D 轨道折叠节点（油桶爆破点 / 轨道尖刺陷阱）
+    if (d && d.railNodes && d.railNodes.length) {
+      ctx.save();
+      for (var rdi = 0; rdi < d.railNodes.length; rdi++) {
+        var nd = d.railNodes[rdi];
+        if (nd.dead) continue;
+        ctx.save();
+        ctx.translate(nd.x, nd.y);
+        if (nd.kind === 'barrel') {
+          ctx.fillStyle = '#070a12';
+          ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff3654';
+          ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f5c242'; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = '#fff5cc';
+          ctx.font = '900 11px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('爆', 0, 0.5);
+        } else {
+          ctx.fillStyle = nd.cd > 0 ? '#475569' : '#f59e0b';
+          ctx.strokeStyle = '#070a12'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -13); ctx.lineTo(13, 0); ctx.lineTo(0, 13); ctx.lineTo(-13, 0); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#070a12';
+          ctx.font = '900 10px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('刺', 0, 0.5);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     for (i = 0; i < AFTERIMAGE_CAP; i++) {
       var gh = _afterimagePool[i];
       if (!gh.active) continue;

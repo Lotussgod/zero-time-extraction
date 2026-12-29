@@ -1125,6 +1125,7 @@
     drawEntities: drawEntities,
     spawnTrap: spawnTrap,
     spawnWood: spawnWood,
+    detonateBarrel: detonateBarrel,
     isNearCoverEdge: isNearCoverEdge,
     getPillars: function () { return st.pillars; },
     getBarrels: function () { return st.barrels; },

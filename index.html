@@ -336,6 +336,11 @@
         </div>
         <div class="extract-clutch-col">
           <div id="extract-clutch-badge" class="extract-clutch-badge">安全撤离 ×1.0</div>
+          <div id="extract-p5-report" class="p5-report-card">
+            <div class="p5-grade-box"><span class="p5-grade-kicker">RANK</span><strong id="extract-p5-grade">S</strong></div>
+            <div class="p5-report-metrics" id="extract-p5-metrics"></div>
+            <button id="extract-copy-report-btn" type="button" class="p5-copy-btn">📋 复制战报</button>
+          </div>
           <div id="extract-roulette-box" class="extract-roulette-box">
             <canvas id="extract-roulette-canvas" width="112" height="112"></canvas>
             <div class="roulette-side">
@@ -395,6 +400,11 @@
       <div class="go-painting-wrap">
         <canvas id="go-painting-canvas" width="144" height="144"></canvas>
         <span class="painting-caption">战局撕裂画作回放（点击再来一局刷新纪录）</span>
+      </div>
+      <div id="go-p5-report" class="p5-report-card is-compact">
+        <div class="p5-grade-box"><span class="p5-grade-kicker">RANK</span><strong id="go-p5-grade">B</strong></div>
+        <div class="p5-report-metrics" id="go-p5-metrics"></div>
+        <button id="go-copy-report-btn" type="button" class="p5-copy-btn">📋 复制战报</button>
       </div>
       <div class="go-stats">
         <div class="go-stat">
@@ -688,6 +698,29 @@
           <div class="brief-tip">💡 局内左上角可展开「<b>IEG 评审工具</b>」，60 秒内一键直达全维 Boss、面→线→点坍缩、3 核心构筑与 4 秒撕裂画作回放。</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="law-pick-overlay" class="hidden" role="dialog" aria-label="法则核心三选一">
+    <div class="law-pick-modal">
+      <div class="law-pick-head">
+        <span class="law-pick-kicker">LAW AWAKENING // 极速构筑 3 选 1</span>
+        <h2>选择法则核心 · 按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 秒选</h2>
+      </div>
+      <div id="law-pick-grid" class="law-pick-grid"></div>
+    </div>
+  </div>
+
+  <div id="mobile-touch-controls" class="mobile-touch-controls hidden" aria-label="移动端虚拟操控">
+    <div class="mobile-rotate-tip">📱 建议横屏游玩获得完整视野</div>
+    <div id="mobile-stick-zone" class="mobile-stick-zone">
+      <div class="mobile-stick-base"><div id="mobile-stick-knob" class="mobile-stick-knob"></div></div>
+    </div>
+    <div class="mobile-action-pad">
+      <button id="mob-btn-dim2d" type="button" class="mob-btn is-dim">2D⇄3D</button>
+      <button id="mob-btn-dim1d" type="button" class="mob-btn is-1d">1D斗牛</button>
+      <button id="mob-btn-dash" type="button" class="mob-btn is-dash">冲刺/跳</button>
+      <button id="mob-btn-fire" type="button" class="mob-btn is-fire">按住开火</button>
     </div>
   </div>
 

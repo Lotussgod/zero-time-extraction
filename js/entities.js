@@ -91,6 +91,8 @@
     this.archerPhaseActive = false;
     this.commandoReviveUsed = false;
     this.reviveWaveTimer = 0;
+    this.sentryFlyFuel = 1.0;
+    this.sentryFlying = false;
 
     // M5.2 dt 驱动动画状态
     this.animTime = 0;
@@ -110,6 +112,8 @@
     this.archerPhaseActive = false;
     this.commandoReviveUsed = false;
     this.reviveWaveTimer = 0;
+    this.sentryFlyFuel = 1.0;
+    this.sentryFlying = false;
     this.shotIdSeq = 0;
     this.glassStacks = 0;
     this.moveHealPool = 0;
@@ -467,6 +471,12 @@
       if (G.LawCores && G.LawCores.getMoveMult) speedMult *= G.LawCores.getMoveMult();
       if (G.RunMeta && G.RunMeta.getFlowFluidBonus) speedMult *= G.RunMeta.getFlowFluidBonus();
       if (this.heroId === 'archer' && this.archerPhaseActive) speedMult *= 1.22;
+      if (this.heroId === 'sentry') {
+        if ((this.z || 0) <= 1 && !this.sentryFlying) {
+          this.sentryFlyFuel = Math.min(1.0, (this.sentryFlyFuel || 0) + rdt * 1.15);
+        }
+        if (this.sentryFlying) speedMult *= 1.16;
+      }
       var moveSpd = this.stats.moveSpeed * speedMult;
       if (overweight) {
         moveSpd = Math.max(moveSpd, cfg.player.moveSpeed * cfg.loot.overweightMinMoveRatio);
@@ -902,10 +912,17 @@
     this.slowMult = 1;
     this.dead = false;
 
-    // 远程怪射击状态
-    this.fireTimer = type === 'ranged' ? G.Util.rand(0.9, base.fireCooldown) : 0;
+    // 远程怪射击状态 & 特种怪战术状态
+    this.fireTimer = (type === 'ranged' || type === 'sniper') ? G.Util.rand(0.9, base.fireCooldown || 2.2) : 0;
     this.telegraphTimer = 0;
     this.strafeDir = Math.random() < 0.5 ? 1 : -1;
+    this.sniperAimX = 0;
+    this.sniperAimY = 0;
+    this.sniperBeamAngle = 0;
+    this.ramCd = type === 'rammer' ? G.Util.rand(0.9, 1.8) : 0;
+    this.ramTelegraph = 0;
+    this.ramActive = 0;
+    this.ramAngle = 0;
 
     // M5.2 dt 驱动动画状态
     this.animTime = 0;
@@ -919,6 +936,30 @@
   Enemy.prototype.takeDamage = function (amount, kbAngle, bullet, isRicochet, isProc) {
     if (this.dead || this.fakeDeathInvuln) return;
     if (this.isBoss && (this._reviveGrace || 0) > 0) return;
+
+    // 重盾推进者（Aegis）：正面 130° 黑金重盾绝对弹开普通正面子弹，逼玩家绕背 / 踢桶 / 2D翻滚背刺 / 1D斗牛破盾！
+    if (
+      this.type === 'aegis' && !isProc && bullet && !bullet.isParried && !bullet.isRiftShot &&
+      !(this.stunTimer > 0) && !(this.voidStunTimer > 0) && !this.duelStunned &&
+      !(G.DimWar && G.DimWar.isDuelTarget && G.DimWar.isDuelTarget(this))
+    ) {
+      var inAng = Math.atan2(bullet.y - this.y, bullet.x - this.x);
+      var diffA = inAng - (Number.isFinite(this.facingAngle) ? this.facingAngle : 0);
+      while (diffA > Math.PI) diffA -= Math.PI * 2;
+      while (diffA < -Math.PI) diffA += Math.PI * 2;
+      if (Math.abs(diffA) <= 1.12) {
+        this.hitFlash = 0.04;
+        if (G.game) {
+          G.game.spawnParticles(bullet.x, bullet.y, '#f5c242', 6, 210);
+          if ((this._blockTxtCd || 0) <= 0) {
+            this._blockTxtCd = 0.45;
+            G.game.spawnText(this.x, this.y - this.radius - 14, '🛡 弹盾! 绕背/爆破', '#f5c242', 13);
+          }
+        }
+        if (G.SFX) G.SFX.play('hitShield', { pitch: 1.2 });
+        return;
+      }
+    }
     if (!isProc && G.M15 && G.M15.onPlayerHitEnemy && G.M15.onPlayerHitEnemy(this, !!(bullet && bullet.isCrit))) {
       var bfMult = 1.35 + ((G.M17Arsenal && G.M17Arsenal.getBlackFlashMultBonus) ? G.M17Arsenal.getBlackFlashMultBonus() : 0);
       amount *= bfMult;
@@ -1023,6 +1064,10 @@
         this._inkStained = true;
         G.Scene.stainKill(this.x, this.y, this.radius || 16, kbAngle, !!(this.isElite || this.isBoss || this.isRaider));
       }
+      if (this.type === 'rammer' && !this._ramDetonated) {
+        this._ramDetonated = true;
+        this.detonateRammer();
+      }
       if (G.JuiceVFX && G.JuiceVFX.spawnKillJuice) G.JuiceVFX.spawnKillJuice(this);
       if (G.game.addHitstop) G.game.addHitstop((this.isElite || this.isBoss) ? 0.034 : 0.015);
       if (G.game.addZoomPunch) G.game.addZoomPunch((this.isElite || this.isBoss) ? 0.028 : 0.013);
@@ -1071,6 +1116,7 @@
     if (this.hitFlash > 0) this.hitFlash -= dt;
     if (this.slowTimer > 0) this.slowTimer = Math.max(0, this.slowTimer - dt);
     if ((this._spawnGrace || 0) > 0) this._spawnGrace = Math.max(0, this._spawnGrace - dt);
+    if ((this._blockTxtCd || 0) > 0) this._blockTxtCd = Math.max(0, this._blockTxtCd - dt);
 
     var focusTgt = (G.M15 && G.M15.getDecoyTarget && G.M15.getDecoyTarget(this)) || player;
     var dx = focusTgt.x - this.x;
@@ -1105,6 +1151,89 @@
     if (this.type === 'melee') {
       moveX = nx * spd;
       moveY = ny * spd;
+    } else if (this.type === 'aegis') {
+      // 重盾推进者：缓慢转身（便于玩家冲刺绕背/翻滚背刺），稳定举盾压进
+      var tgtAng = Math.atan2(dy, dx);
+      if (!Number.isFinite(this.facingAngle)) this.facingAngle = tgtAng;
+      var da = tgtAng - this.facingAngle;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      var maxTurn = 2.4 * dt;
+      this.facingAngle += G.Util.clamp(da, -maxTurn, maxTurn);
+      moveX = Math.cos(this.facingAngle) * spd;
+      moveY = Math.sin(this.facingAngle) * spd;
+    } else if (this.type === 'sniper') {
+      var sCfg = G.CFG.enemies.sniper;
+      if (this.telegraphTimer > 0) {
+        this.telegraphTimer -= dt;
+        // 最后 0.24s 锁死弹道角度，让玩家在 SUPERHOT 读弹态下冲刺横闪就能帅气躲开激光狙！
+        if (this.telegraphTimer > 0.24) {
+          this.sniperBeamAngle = Math.atan2(dy, dx);
+          this.facingAngle = this.sniperBeamAngle;
+        }
+        moveX = 0; moveY = 0;
+        if (this.telegraphTimer <= 0) {
+          this.fireSniperBolt(player);
+        }
+      } else {
+        if (dist > sCfg.preferDist) { moveX = nx * spd; moveY = ny * spd; }
+        else if (dist < sCfg.retreatDist) { moveX = -nx * spd * 0.9; moveY = -ny * spd * 0.9; }
+        else { moveX = -ny * spd * 0.45 * this.strafeDir; moveY = nx * spd * 0.45 * this.strafeDir; }
+        this.fireTimer -= dt;
+        if (this.fireTimer <= 0 && dist < 820) {
+          this.telegraphTimer = sCfg.telegraphTime;
+          this.fireTimer = sCfg.fireCooldown;
+          this.sniperBeamAngle = Math.atan2(dy, dx);
+        }
+      }
+    } else if (this.type === 'rammer') {
+      if (this.ramActive > 0) {
+        this.ramActive -= dt;
+        moveX = Math.cos(this.ramAngle) * 560;
+        moveY = Math.sin(this.ramAngle) * 560;
+        this.facingAngle = this.ramAngle;
+        // 冲撞途中撞击炸药桶直接引爆，撞击掩体则炸碎掩体并自爆！
+        if (G.Cover) {
+          var bars = G.Cover.getBarrels ? G.Cover.getBarrels() : [];
+          for (var rbi = 0; rbi < bars.length; rbi++) {
+            var rb = bars[rbi];
+            if (!rb.dead && G.Util.dist(this.x, this.y, rb.x, rb.y) < this.radius + rb.r + 8) {
+              if (G.Cover.detonateBarrel) G.Cover.detonateBarrel(rb);
+              this.ramActive = 0;
+              break;
+            }
+          }
+          var pils = G.Cover.getPillars ? G.Cover.getPillars() : [];
+          for (var rpi = 0; rpi < pils.length; rpi++) {
+            var rp = pils[rpi];
+            if (!rp.dead && G.Util.dist(this.x, this.y, rp.x, rp.y) < this.radius + rp.r + 6) {
+              this.ramActive = 0;
+              this.hp = 0;
+              this.dead = true;
+              if (!this._ramDetonated) { this._ramDetonated = true; this.detonateRammer(); }
+              break;
+            }
+          }
+        }
+      } else if (this.ramTelegraph > 0) {
+        this.ramTelegraph -= dt;
+        if (this.ramTelegraph > 0.18) this.ramAngle = Math.atan2(dy, dx);
+        this.facingAngle = this.ramAngle;
+        this.squashX = 1.25; this.squashY = 0.78;
+        if (this.ramTelegraph <= 0) {
+          this.ramActive = 0.56;
+          this.ramCd = 2.6;
+          if (G.SFX) G.SFX.play('dash', { pitch: 0.78 });
+        }
+      } else {
+        moveX = nx * spd;
+        moveY = ny * spd;
+        this.ramCd -= dt;
+        if (this.ramCd <= 0 && dist < 380 && dist > 75) {
+          this.ramTelegraph = 0.62;
+          this.ramAngle = Math.atan2(dy, dx);
+        }
+      }
     } else {
       var rCfg = G.CFG.enemies.ranged;
       if (dist > rCfg.preferDist) {
@@ -1147,10 +1276,76 @@
     var eSpd = Math.hypot(moveX, moveY);
     this.moveBlend += ((eSpd > 8 ? 1 : 0) - this.moveBlend) * (1 - Math.exp(-10 * dt));
     this.walkPhase += dt * (4 + Math.min(9, eSpd * 0.032));
-    if (dist > 0.001) this.facingAngle = Math.atan2(dy, dx);
+    if (dist > 0.001 && this.type !== 'aegis' && this.type !== 'sniper' && this.type !== 'rammer') this.facingAngle = Math.atan2(dy, dx);
+    else if (dist > 0.001 && this.type === 'sniper' && this.telegraphTimer <= 0) this.facingAngle = Math.atan2(dy, dx);
+    else if (dist > 0.001 && this.type === 'rammer' && this.ramActive <= 0 && this.ramTelegraph <= 0) this.facingAngle = Math.atan2(dy, dx);
     var eSqLerp = 1 - Math.exp(-14 * dt);
     this.squashX += (1 - this.squashX) * eSqLerp;
     this.squashY += (1 - this.squashY) * eSqLerp;
+  };
+
+  Enemy.prototype.fireSniperBolt = function (player) {
+    var eb = G.CFG.enemyBullet;
+    var is2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
+    var ang = Number.isFinite(this.sniperBeamAngle) ? this.sniperBeamAngle : Math.atan2(player.y - this.y, player.x - this.x);
+    var spd = 740;
+    var b = new Bullet(
+      this.x + Math.cos(ang) * (this.radius + 6),
+      this.y + Math.sin(ang) * (this.radius + 6),
+      ang,
+      spd,
+      Math.round((this.bulletDamage || eb.damage) * 1.45),
+      5.5,
+      1.9,
+      false,
+      0
+    );
+    b.color = '#ff1e3c';
+    b.is1DLinear = true;
+    if (is2D) {
+      b.is2DBullet = true;
+      b.z = (this.z || 0) + 10;
+      b.prevZ = b.z;
+      b.vx = Math.cos(ang) * spd;
+      b.vy = 0;
+      b.vz = -Math.sin(ang) * spd;
+    }
+    G.game.bullets.push(b);
+    if (G.SFX) G.SFX.play('voidSnipe', { pitch: 1.28 });
+    if (G.JuiceVFX && G.JuiceVFX.spawnSlash) {
+      G.JuiceVFX.spawnSlash(this.x + Math.cos(ang) * 18, this.y + Math.sin(ang) * 18, ang, 46, 7, '#ff1e3c', 0.14);
+    }
+  };
+
+  Enemy.prototype.detonateRammer = function () {
+    var blastR = 112;
+    var p = G.game && G.game.player;
+    var hostiles = G.getAllHostiles ? G.getAllHostiles() : ((G.game && G.game.enemies) || []);
+    for (var i = 0; i < hostiles.length; i++) {
+      var e = hostiles[i];
+      if (!e || e.dead || e === this || e.isVoidMirror) continue;
+      if (G.Util.dist(this.x, this.y, e.x, e.y) <= blastR + (e.radius || 16)) {
+        if (e.takeDamage) e.takeDamage(Math.round(52 + (G.game.wave || 1) * 12), Math.atan2(e.y - this.y, e.x - this.x), null, false, true);
+      }
+    }
+    if (p && G.Util.dist(this.x, this.y, p.x, p.y) <= blastR * 0.78 + (p.radius || 16)) {
+      G.damagePlayer(18, this.x, this.y, false);
+    }
+    if (G.Cover && G.Cover.getBarrels && G.Cover.detonateBarrel) {
+      var bars = G.Cover.getBarrels();
+      for (var bi = 0; bi < bars.length; bi++) {
+        if (!bars[bi].dead && G.Util.dist(this.x, this.y, bars[bi].x, bars[bi].y) <= blastR + 24) {
+          bars[bi].ignited = true;
+          bars[bi].fuseTimer = Math.min(bars[bi].fuseTimer || 0.2, 0.12);
+        }
+      }
+    }
+    if (G.game) {
+      G.game.spawnParticles(this.x, this.y, '#ff5a1f', 16, 280);
+      G.game.addShake(6.5);
+    }
+    if (G.JuiceVFX && G.JuiceVFX.spawnRing) G.JuiceVFX.spawnRing(this.x, this.y, 12, blastR, '#ff5a1f', 4.2, 0.28, false);
+    if (G.SFX) G.SFX.play('barrelBoom', { pitch: 1.18 });
   };
 
   Enemy.prototype.fireAt = function (player) {

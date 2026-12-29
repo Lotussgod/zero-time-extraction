@@ -726,6 +726,31 @@
       }
     }
 
+    // 0b. 撤离高潮演出（信标最后 4 秒：全屏金红汇聚速度线 + 紧张心跳脉动边栏）
+    if (G.state === 'PLAYING' && G.M3 && G.M3.getBeaconClimax) {
+      var bCl = G.M3.getBeaconClimax();
+      if (bCl && bCl.urgent) {
+        var uStr = Math.max(0.18, Math.min(1, 1 - bCl.remain / 4.0));
+        var pulseC = 0.6 + Math.sin(scr.clock * 16) * 0.4;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 194, 66, ' + (0.28 + uStr * 0.42).toFixed(3) + ')';
+        ctx.lineWidth = 2.6;
+        for (i = 0; i < 16; i++) {
+          var ca2 = (Math.PI * 2 * i) / 16 + scr.clock * 0.35;
+          var rMax = Math.hypot(viewW, viewH) * 0.56;
+          var rMin = rMax * (0.76 - uStr * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(viewW * 0.5 + Math.cos(ca2) * rMin, viewH * 0.5 + Math.sin(ca2) * rMin);
+          ctx.lineTo(viewW * 0.5 + Math.cos(ca2) * rMax, viewH * 0.5 + Math.sin(ca2) * rMax);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255, 30, 60, ' + (0.35 + pulseC * 0.40 * uStr).toFixed(3) + ')';
+        ctx.lineWidth = 6 + uStr * 4;
+        ctx.strokeRect(3, 3, viewW - 6, viewH - 6);
+        ctx.restore();
+      }
+    }
+
     // 1. A+B 潮酷漫画分镜斜切 × 金缮空间裂缝转场（3D ⇄ 2D ⇄ 1D）
     if (scr.dimTimer > 0) {
       var df = scr.dimTimer / Math.max(0.001, scr.dimMax);

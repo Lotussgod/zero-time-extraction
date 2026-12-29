@@ -672,10 +672,41 @@
     ctx.save();
     ctx.translate(0, -3.5 + hover);
 
+    // 哨兵长按跳跃滞空飞行视觉：展开双层金黑虚空光翼 + 底部 1.0s 飞行能量条
+    if (p.sentryFlying || (p.sentryFlyFuel != null && p.sentryFlyFuel < 0.98)) {
+      var fFrac = clamp(p.sentryFlyFuel != null ? p.sentryFlyFuel : 0, 0, 1);
+      if (p.sentryFlying) {
+        var flap = Math.sin(anim.t * 22) * 0.18;
+        for (var wi = -1; wi <= 1; wi += 2) {
+          ctx.save();
+          ctx.translate(wi * 8, -4);
+          ctx.rotate(wi * (0.35 + flap));
+          polyPath(ctx, [
+            { x: 0, y: -3 },
+            { x: wi * 28, y: -14 },
+            { x: wi * 22, y: 2 },
+            { x: wi * 12, y: 7 }
+          ]);
+          ctx.fillStyle = '#070a12';
+          ctx.fill();
+          ctx.strokeStyle = '#f5c242';
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 10, 18, 0.82)';
+      ctx.fillRect(-16, 19, 32, 4.5);
+      ctx.fillStyle = p.sentryFlying ? '#f5c242' : '#c084fc';
+      ctx.fillRect(-15, 20, 30 * fFrac, 2.5);
+      ctx.restore();
+    }
+
     // 背后缓速旋转的硬墨八芒几何金环
     ctx.save();
     ctx.translate(0, -7.5);
-    ctx.rotate(anim.t * 0.65);
+    ctx.rotate(anim.t * (p.sentryFlying ? 2.4 : 0.65));
     ctx.strokeStyle = INK;
     ctx.lineWidth = 6.2;
     ctx.beginPath();
@@ -1080,6 +1111,150 @@
     ctx.restore();
   }
 
+  // ==================== 三大机制特种怪精雕硬墨模型（重盾 Aegis / 折光狙 Sniper / 自爆冲撞 Rammer） ====================
+  function drawAegisEnemy(ctx, e, anim, flash) {
+    var r = e.radius;
+    var ang = Number.isFinite(e.facingAngle) ? e.facingAngle : 0;
+    ctx.save();
+    ctx.rotate(ang);
+
+    // 背后外露猩红弱点核心（引导玩家绕背/翻滚背刺！）
+    ctx.fillStyle = flash ? '#ffffff' : '#ff1e3c';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(-r * 0.56, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 黑曜石重甲机身
+    polyPath(ctx, [
+      { x: r * 0.42, y: -r * 0.78 },
+      { x: -r * 0.58, y: -r * 0.64 },
+      { x: -r * 0.58, y: r * 0.64 },
+      { x: r * 0.42, y: r * 0.78 }
+    ]);
+    ctx.fillStyle = flash ? '#ffffff' : '#182032';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 正面 130° 黑金塔盾（视觉强提示：正面弹开子弹！）
+    var shieldBroken = !!(e.stunTimer > 0 || e.voidStunTimer > 0 || e.duelStunned);
+    if (!shieldBroken) {
+      ctx.beginPath();
+      ctx.arc(r * 0.16, 0, r * 1.08, -1.06, 1.06);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 9.5;
+      ctx.stroke();
+      ctx.strokeStyle = flash ? '#ffffff' : '#f5c242';
+      ctx.lineWidth = 5.0;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff5cc';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSniperEnemy(ctx, e, anim, flash) {
+    var r = e.radius;
+    var ang = Number.isFinite(e.facingAngle) ? e.facingAngle : 0;
+    var tele = e.telegraphTimer || 0;
+    // 猩红激光锁定瞄准线（SUPERHOT 静止态下极具张力的大片读弹提示！）
+    if (tele > 0) {
+      var lockAng = Number.isFinite(e.sniperBeamAngle) ? e.sniperBeamAngle : ang;
+      var hot = tele <= 0.24;
+      ctx.save();
+      ctx.rotate(lockAng);
+      ctx.strokeStyle = hot ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 30, 60, 0.55)';
+      ctx.lineWidth = hot ? 4.2 : 2.0;
+      if (!hot) ctx.setLineDash([12, 7]);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.9, 0);
+      ctx.lineTo(780, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (hot) {
+        ctx.strokeStyle = '#ff1e3c';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.rotate(ang);
+    // 细长棱镜狙击晶体
+    polyPath(ctx, [
+      { x: r * 1.38, y: 0 },
+      { x: r * 0.15, y: -r * 0.68 },
+      { x: -r * 0.95, y: -r * 0.34 },
+      { x: -r * 0.68, y: 0 },
+      { x: -r * 0.95, y: r * 0.34 },
+      { x: r * 0.15, y: r * 0.68 }
+    ]);
+    ctx.fillStyle = flash ? '#ffffff' : '#141926';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    // 猩红狙击瞄准镜棱心
+    polyPath(ctx, [
+      { x: r * 1.15, y: 0 },
+      { x: r * 0.12, y: -r * 0.34 },
+      { x: -r * 0.38, y: 0 },
+      { x: r * 0.12, y: r * 0.34 }
+    ]);
+    ctx.fillStyle = (tele > 0 && tele <= 0.24) ? '#ffffff' : '#ff1e3c';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRammerEnemy(ctx, e, anim, flash) {
+    var r = e.radius;
+    var ang = Number.isFinite(e.facingAngle) ? e.facingAngle : 0;
+    // 蓄力冲撞预警红道
+    if ((e.ramTelegraph || 0) > 0) {
+      ctx.save();
+      ctx.rotate(Number.isFinite(e.ramAngle) ? e.ramAngle : ang);
+      ctx.fillStyle = 'rgba(255, 90, 31, 0.18)';
+      ctx.fillRect(r * 0.6, -r * 0.95, 290, r * 1.9);
+      ctx.strokeStyle = '#ff5a1f';
+      ctx.lineWidth = 2.0;
+      ctx.strokeRect(r * 0.6, -r * 0.95, 290, r * 1.9);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.rotate(ang);
+    // 燃烧锯齿冲撞晶核
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var a = (Math.PI * 2 * i) / 8;
+      var rad = i % 2 === 0 ? r * 1.18 : r * 0.68;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fillStyle = flash ? '#ffffff' : ((e.ramActive || 0) > 0 ? '#ffd86b' : '#ff5a1f');
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    // 易爆核心警示点
+    ctx.fillStyle = '#070a12';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff2b8';
+    ctx.beginPath();
+    ctx.arc(r * 0.18, 0, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawRangedEnemy(ctx, e, anim, flash) {
     var r = e.radius;
     var ang = Number.isFinite(e.facingAngle) ? e.facingAngle : 0;
@@ -1284,7 +1459,13 @@
     ctx.save();
     ctx.translate(ex, ey - anim.walkBob - hoverBob);
     ctx.scale(anim.sx, anim.sy);
-    if (isRanged) {
+    if (e.type === 'aegis') {
+      drawAegisEnemy(ctx, e, anim, flash);
+    } else if (e.type === 'sniper') {
+      drawSniperEnemy(ctx, e, anim, flash);
+    } else if (e.type === 'rammer') {
+      drawRammerEnemy(ctx, e, anim, flash);
+    } else if (isRanged) {
       drawRangedEnemy(ctx, e, anim, flash);
     } else {
       drawMeleeEnemy(ctx, e, anim, flash);

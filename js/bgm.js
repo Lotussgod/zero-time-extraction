@@ -418,9 +418,10 @@
     if (isLobbyMode()) return 0;
     var boss = !!(G.BossRadar && G.BossRadar.hasActiveBoss && G.BossRadar.hasActiveBoss());
     var wanted = !!(G.M3 && G.M3.wantedActive);
+    var beaconUrgent = !!(G.M3 && G.M3.getBeaconClimax && G.M3.getBeaconClimax().urgent);
     var ot = !!(G.M15 && G.M15.isOvertimeActive && G.M15.isOvertimeActive());
     var od = !!(G.M14 && G.M14.isOverdriveActive && G.M14.isOverdriveActive());
-    if (boss || wanted || ot || od) return 3;
+    if (boss || wanted || beaconUrgent || ot || od) return 3;
     var wave = (G.game && G.game.wave) || 1;
     if (wave >= 3) return 2;
     return 1;

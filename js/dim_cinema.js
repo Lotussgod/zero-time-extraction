@@ -641,12 +641,19 @@
     if (player && st.mode === '2D') {
       player.y = st.anchorY; // 严锁横版深度，杜绝 W/S 偷改导致回 3D 瞬移卡墙
       prevZ = player.z || 0;
-      // 空中冲刺滞空（Air-Dash Hang）+ 跳跃顶点滞空（Apex Hang）
+      // 哨兵专属：长按跳跃滞空飞行（最多 1.0s）+ 空中冲刺滞空 + 顶点滞空
+      var sentryFly2D = !!(player.heroId === 'sentry' && prevZ > 2 && !st.slamming && G.isJumpHeld && G.isJumpHeld() && (player.sentryFlyFuel || 0) > 0);
+      if (player.heroId === 'sentry') player.sentryFlying = sentryFly2D;
       var airDashing = (player.dashTimer || 0) > 0 && prevZ > 0 && !st.slamming;
-      var gravMult = airDashing ? 0.06 : ((!st.slamming && prevZ > 6 && Math.abs(player.vz || 0) < 82) ? 0.52 : 1.0);
-      if (airDashing && (player.vz || 0) < 0) player.vz = 0;
-      player.vz = (player.vz || 0) - GRAVITY * gravMult * rawDt;
-      player.z = prevZ + player.vz * rawDt;
+      if (sentryFly2D) {
+        player.sentryFlyFuel = Math.max(0, (player.sentryFlyFuel || 0) - rawDt);
+        player.vz = Math.min(120, Math.max(55, (player.vz || 0) + 460 * rawDt));
+      } else {
+        var gravMult = airDashing ? 0.06 : ((!st.slamming && prevZ > 6 && Math.abs(player.vz || 0) < 82) ? 0.52 : 1.0);
+        if (airDashing && (player.vz || 0) < 0) player.vz = 0;
+        player.vz = (player.vz || 0) - GRAVITY * gravMult * rawDt;
+      }
+      player.z = Math.min(260, prevZ + player.vz * rawDt);
       landed = false;
 
       if (player.vz <= 40 && !st.slamming && st.dropThruTimer <= 0) {

@@ -471,7 +471,72 @@
       if (save.vaultCash < selSk.cost) save.stakeId = 'scav';
       persistSave();
     }
+    renderP5ReportCard(outcome, finalValuation || 0);
     syncLobbyUI();
+  }
+
+  function renderP5ReportCard(outcome, finalVal) {
+    var kills = (G.game && G.game.kills) || 0;
+    var val = Math.round(finalVal || 0);
+    var score = (outcome === 'extract' ? 45 : 10)
+      + Math.min(35, Math.floor(val / 900))
+      + Math.min(18, kills * 1.4)
+      + Math.min(12, st.runBlackSec * 0.9)
+      + Math.min(10, st.runDimSwitches * 2);
+    var grade = score >= 100 ? 'S+' : (score >= 82 ? 'S' : (score >= 62 ? 'A' : (score >= 42 ? 'B' : 'C')));
+    var prefix = outcome === 'extract' ? 'extract' : 'go';
+    var gEl = document.getElementById(prefix + '-p5-grade');
+    var mEl = document.getElementById(prefix + '-p5-metrics');
+    var btnEl = document.getElementById(prefix + '-copy-report-btn');
+    if (gEl) {
+      gEl.textContent = grade;
+      gEl.className = 'grade-' + grade.replace('+', 'plus').toLowerCase();
+    }
+    var cores = (G.LawCores && G.LawCores.getOwned) ? G.LawCores.getOwned().length : 0;
+    var heroId = (G.game && G.game.player && G.game.player.heroId) || 'rifleman';
+    var heroName = heroId === 'archer' ? '弓箭手' : (heroId === 'commando' ? '敢死队' : (heroId === 'sentry' ? '哨兵·虚无' : '枪兵'));
+    if (mEl) {
+      mEl.textContent = '';
+      var rows = [
+        ['估值', '¥' + val.toLocaleString('en-US')],
+        ['黑区胆量', st.runBlackSec.toFixed(1) + 's'],
+        ['切维频次', st.runDimSwitches + '次'],
+        ['最高连斩', st.flowMax + '连']
+      ];
+      for (var i = 0; i < rows.length; i++) {
+        var chip = document.createElement('div');
+        chip.className = 'p5-metric-chip';
+        var lb = document.createElement('span');
+        lb.textContent = rows[i][0];
+        var vl = document.createElement('b');
+        vl.textContent = rows[i][1];
+        chip.appendChild(lb);
+        chip.appendChild(vl);
+        mEl.appendChild(chip);
+      }
+    }
+    if (btnEl) {
+      var summary = '【遗迹撤离 ZERO TIME】干员:' + heroName
+        + ' | 评级:' + grade
+        + ' | ' + (outcome === 'extract' ? ('成功撤离 ¥' + val.toLocaleString('en-US')) : '行动失利')
+        + ' | 击杀:' + kills
+        + ' | 黑区:' + st.runBlackSec.toFixed(1) + 's'
+        + ' | 切维:' + st.runDimSwitches + '次'
+        + ' | 法则核心:' + cores + '/3'
+        + ' | 在线试玩: https://lotussgod.github.io/zero-time-extraction/';
+      btnEl.textContent = '📋 复制战报';
+      btnEl.onclick = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(function () {
+            btnEl.textContent = '✓ 已复制战报!';
+          }, function () {
+            btnEl.textContent = '✓ 战报已就绪';
+          });
+        } else {
+          btnEl.textContent = '✓ 已生成战报';
+        }
+      };
+    }
   }
 
   function countUnlockedThemes() {

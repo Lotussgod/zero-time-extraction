@@ -11,12 +11,19 @@
   var RIFLEMAN_FOCUS_TIME = 0.60;
 
   var CORE_LIST = [
-    { id: 'rift_pierce',    name: '裂隙穿刺', tag: '蓄能1.85x贯穿',  icon: '⚡', color: '#e11d48' },
-    { id: 'crystal_domino', name: '碎晶多米诺', tag: '击杀5连爆晶',   icon: '✦', color: '#ff3654' },
-    { id: 'graze_siphon',   name: '擦弹续命', tag: '擦弹+5%血/刷冲', icon: '◈', color: '#0ea5e9' },
-    { id: 'prism_parry',    name: '折光弹反', tag: '冲刺/射弹2.5x反', icon: '❖', color: '#f59e0b' },
-    { id: 'dim_stasis',     name: '维隙定格', tag: '切维冻弹+2x暴',  icon: '◫', color: '#38bdf8' },
-    { id: 'void_shark',     name: '黑区嗜血', tag: '黑区+28%速+45%伤', icon: '▲', color: '#be123c' }
+    { id: 'rift_pierce',    name: '裂隙穿刺', tag: '蓄能1.85x贯穿',  icon: '⚡', color: '#e11d48', desc: '静止锁焦后发射高伤贯穿裂隙弹，可穿透重盾！' },
+    { id: 'crystal_domino', name: '碎晶多米诺', tag: '击杀5连爆晶',   icon: '✦', color: '#ff3654', desc: '击杀敌人向四周溅射 5 枚穿刺碎晶，清群连锁！' },
+    { id: 'graze_siphon',   name: '擦弹续命', tag: '擦弹+5%血/刷冲', icon: '◈', color: '#0ea5e9', desc: '贴近敌弹擦身触发回血 +5% 并大幅返还冲刺冷却。' },
+    { id: 'prism_parry',    name: '折光弹反', tag: '冲刺/射弹2.5x反', icon: '❖', color: '#f59e0b', desc: '冲刺穿弹或以弹打弹，将敌弹 2.5× 暴击反杀回去！' },
+    { id: 'dim_stasis',     name: '维隙定格', tag: '切维冻弹+2x暴',  icon: '◫', color: '#38bdf8', desc: '切维瞬间冻结全场敌弹 0.65s，下一枪必暴 2.2×！' },
+    { id: 'void_shark',     name: '黑区嗜血', tag: '黑区+28%速+45%伤', icon: '▲', color: '#be123c', desc: '身处坍缩黑区外域时移速 +28%、伤害 +45%！' }
+  ];
+
+  // 3 组双核隐藏连携（凑齐即刻质变）
+  var SYNERGIES = [
+    { id: 'prism_domino',    a: 'prism_parry',  b: 'crystal_domino', name: '折射碎晶', tag: '弹反即爆3枚追踪晶' },
+    { id: 'crimson_phantom', a: 'void_shark',   b: 'graze_siphon',   name: '血影吞弹', tag: '黑区擦弹2x回血刷冲' },
+    { id: 'rift_overclock',  a: 'rift_pierce',  b: 'dim_stasis',     name: '零时贯日', tag: '切维瞬满100%锁焦' }
   ];
 
   var CORE_MAP = {};
@@ -37,8 +44,28 @@
     firstChestGranted: false,
     voidTrailCd: 0,
     clock: 0,
-    hudSig: ''
+    hudSig: '',
+    draftChoices: [],
+    draftX: 1080,
+    draftY: 1080
   };
+
+  function hasSynergy(synId) {
+    for (var i = 0; i < SYNERGIES.length; i++) {
+      var sy = SYNERGIES[i];
+      if (sy.id === synId) return !!(st.ownedMap[sy.a] && st.ownedMap[sy.b]);
+    }
+    return false;
+  }
+
+  function findMatchingSynergyFor(coreId) {
+    for (var i = 0; i < SYNERGIES.length; i++) {
+      var sy = SYNERGIES[i];
+      if (sy.a === coreId && st.ownedMap[sy.b]) return sy;
+      if (sy.b === coreId && st.ownedMap[sy.a]) return sy;
+    }
+    return null;
+  }
 
   function reset() {
     st.owned.length = 0;
@@ -91,16 +118,22 @@
       }
       wrap.appendChild(slot);
     }
+    for (var si = 0; si < SYNERGIES.length; si++) {
+      var sy = SYNERGIES[si];
+      if (st.ownedMap[sy.a] && st.ownedMap[sy.b]) {
+        var sBadge = document.createElement('div');
+        sBadge.className = 'law-core-pill is-synergy';
+        sBadge.title = '双核连携 · ' + sy.name + '：' + sy.tag;
+        sBadge.textContent = '★ ' + sy.name;
+        wrap.appendChild(sBadge);
+      }
+    }
   }
 
-  function grantRandomCore(wx, wy) {
-    if (st.owned.length >= MAX_CORES) return null;
-    var pool = [];
-    for (var i = 0; i < CORE_LIST.length; i++) {
-      if (!st.ownedMap[CORE_LIST[i].id]) pool.push(CORE_LIST[i]);
-    }
-    if (!pool.length) return null;
-    var pick = pool[Math.floor(Math.random() * pool.length)];
+  function acquireCoreById(id, wx, wy) {
+    if (!id || !CORE_MAP[id] || st.ownedMap[id] || st.owned.length >= MAX_CORES) return null;
+    var pick = CORE_MAP[id];
+    var newSyn = findMatchingSynergyFor(id);
     st.owned.push(pick.id);
     st.ownedMap[pick.id] = true;
     syncHud();
@@ -114,27 +147,127 @@
       if (game.addShake) game.addShake(5.5);
       if (game.spawnPlayerText) {
         game.spawnPlayerText('★ 法则觉醒：' + pick.name + ' [' + pick.tag + ']', pick.color, 17);
+        if (newSyn) game.spawnPlayerText('⚡ 双核连携激活【' + newSyn.name + '】' + newSyn.tag, '#f5c242', 18);
       }
     }
     if (G.JuiceVFX && G.JuiceVFX.spawnRing) {
       G.JuiceVFX.spawnRing(px, py, 10, 74, pick.color, 4.0, 0.34, true);
+      if (newSyn && G.JuiceVFX.spawnComicImpact) G.JuiceVFX.spawnComicImpact(px, py - 24, 'SYNERGY!', '#f5c242', '#ff1e3c', 1.2);
     }
     if (G.SFX) G.SFX.play('decodeRedChord');
     return pick;
+  }
+
+  function grantRandomCore(wx, wy) {
+    if (st.owned.length >= MAX_CORES) return null;
+    var pool = [];
+    for (var i = 0; i < CORE_LIST.length; i++) {
+      if (!st.ownedMap[CORE_LIST[i].id]) pool.push(CORE_LIST[i]);
+    }
+    if (!pool.length) return null;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    return acquireCoreById(pick.id, wx, wy);
+  }
+
+  function closeCoreDraft() {
+    var ov = document.getElementById('law-pick-overlay');
+    if (ov) ov.classList.add('hidden');
+    st.draftChoices.length = 0;
+    if (G.state === 'LAW_PICK') G.setState('PLAYING');
+  }
+
+  function chooseDraftIndex(idx) {
+    if (G.state !== 'LAW_PICK' || !st.draftChoices.length) return false;
+    var pick = st.draftChoices[idx];
+    if (!pick) return false;
+    var dx = st.draftX, dy = st.draftY;
+    closeCoreDraft();
+    acquireCoreById(pick.id, dx, dy);
+    return true;
+  }
+
+  function openCoreDraft(wx, wy) {
+    if (st.owned.length >= MAX_CORES) return false;
+    var pool = [];
+    for (var i = 0; i < CORE_LIST.length; i++) {
+      if (!st.ownedMap[CORE_LIST[i].id]) pool.push(CORE_LIST[i]);
+    }
+    if (!pool.length) return false;
+    var ov = document.getElementById('law-pick-overlay');
+    var grid = document.getElementById('law-pick-grid');
+    if (!ov || !grid) {
+      grantRandomCore(wx, wy);
+      return true;
+    }
+    // 洗牌抽取 3 张（优先保留可凑齐双核连携的高爽感卡）
+    for (var s = pool.length - 1; s > 0; s--) {
+      var r = Math.floor(Math.random() * (s + 1));
+      var tmp = pool[s]; pool[s] = pool[r]; pool[r] = tmp;
+    }
+    st.draftChoices = pool.slice(0, Math.min(3, pool.length));
+    st.draftX = wx != null ? wx : 1080;
+    st.draftY = wy != null ? wy : 1080;
+
+    grid.textContent = '';
+    for (var ci = 0; ci < st.draftChoices.length; ci++) {
+      (function (index, def) {
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'law-pick-card';
+        card.style.borderTopColor = def.color;
+        var syn = findMatchingSynergyFor(def.id);
+        var keyBadge = document.createElement('span');
+        keyBadge.className = 'law-pick-key';
+        keyBadge.textContent = '[' + (index + 1) + ']';
+        var ico = document.createElement('div');
+        ico.className = 'law-pick-ico';
+        ico.style.color = def.color;
+        ico.textContent = def.icon;
+        var nm = document.createElement('div');
+        nm.className = 'law-pick-name';
+        nm.textContent = def.name;
+        var tg = document.createElement('div');
+        tg.className = 'law-pick-tag';
+        tg.style.color = def.color;
+        tg.textContent = def.tag;
+        var ds = document.createElement('div');
+        ds.className = 'law-pick-desc';
+        ds.textContent = def.desc || '';
+        card.appendChild(keyBadge);
+        card.appendChild(ico);
+        card.appendChild(nm);
+        card.appendChild(tg);
+        card.appendChild(ds);
+        if (syn) {
+          var sb = document.createElement('div');
+          sb.className = 'law-pick-syn';
+          sb.textContent = '★ 激活连携【' + syn.name + '】· ' + syn.tag;
+          card.appendChild(sb);
+        }
+        card.addEventListener('click', function () {
+          chooseDraftIndex(index);
+        });
+        grid.appendChild(card);
+      })(ci, st.draftChoices[ci]);
+    }
+    ov.classList.remove('hidden');
+    if (G.SFX) G.SFX.play('uiOpen');
+    G.setState('LAW_PICK');
+    return true;
   }
 
   function onChestOpened(chest) {
     if (!chest) return;
     if (!st.firstChestGranted) {
       st.firstChestGranted = true;
-      grantRandomCore(chest.x, chest.y);
+      openCoreDraft(chest.x, chest.y);
       return;
     }
     if (st.owned.length < MAX_CORES) {
       var mutT = chest.mutTier || 0;
-      var chance = mutT >= 2 ? 1.0 : (mutT === 1 ? 0.65 : 0.38);
+      var chance = mutT >= 2 ? 1.0 : (mutT === 1 ? 0.65 : 0.42);
       if (Math.random() < chance) {
-        grantRandomCore(chest.x, chest.y);
+        openCoreDraft(chest.x, chest.y);
       }
     }
   }
@@ -175,6 +308,18 @@
       if (G.game.addHitstop) G.game.addHitstop(0.025);
     }
     if (G.JuiceVFX && G.JuiceVFX.spawnRing) G.JuiceVFX.spawnRing(b.x, b.y, 6, 44, '#fbbf24', 3.4, 0.22, true);
+    // 双核连携【折射碎晶】：弹反成功即向周围溅射 3 枚追踪碎晶！
+    if (hasSynergy('prism_domino') && G.Bullet && G.game && G.game.bullets) {
+      var sDmg = Math.max(18, Math.round((p.stats ? p.stats.damage : 24) * 1.1));
+      for (var si = 0; si < 3; si++) {
+        var sa = ang + (si - 1) * 0.42;
+        var sd = new G.Bullet(b.x, b.y, sa, 780, sDmg, 4.8, 0.72, true, 0);
+        sd.isProcBullet = true;
+        sd.homing = 4.2;
+        sd.homingRange = 460;
+        G.game.bullets.push(sd);
+      }
+    }
     if (G.SFX) G.SFX.play('grazeParry');
   }
 
@@ -254,17 +399,19 @@
         b._grazed = true;
         if (st.grazeCd <= 0) {
           st.grazeCd = 0.24;
-          var dashRefund = hasGraze ? 0.45 : 0.20;
+          var inBlackNow = !!(G.DimCollapse && G.DimCollapse.isPlayerOutside && G.DimCollapse.isPlayerOutside());
+          var hasBloodPhantom = inBlackNow && hasSynergy('crimson_phantom');
+          var dashRefund = hasBloodPhantom ? 0.65 : (hasGraze ? 0.45 : 0.20);
           if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - (G.CFG.dash.cooldown || 1.05) * dashRefund);
           if (hasGraze || p.heroId === 'archer') {
-            var healPct = hasGraze ? 0.05 : 0.025;
+            var healPct = hasBloodPhantom ? 0.10 : (hasGraze ? 0.05 : 0.025);
             var maxHp = (p.stats && p.stats.maxHp) || 100;
             var healAmt = maxHp * healPct;
             var prev = p.hp;
             p.hp = Math.min(maxHp, p.hp + healAmt);
             if (G.game.spawnText) {
-              var hTxt = p.hp > prev ? ('擦弹 +' + Math.round(healPct * 100) + '%血') : '擦弹 · 刷冲!';
-              G.game.spawnText(p.x, p.y - 30, hTxt, '#38bdf8', 14);
+              var hTxt = p.hp > prev ? ((hasBloodPhantom ? '血影吞弹 +' : '擦弹 +') + Math.round(healPct * 100) + '%血') : '擦弹 · 刷冲!';
+              G.game.spawnText(p.x, p.y - 30, hTxt, hasBloodPhantom ? '#ff4d67' : '#38bdf8', 14);
             }
           } else if (G.game.spawnText) {
             G.game.spawnText(p.x, p.y - 26, 'GRAZE!', '#38bdf8', 12);
@@ -405,10 +552,19 @@
     if (!has('dim_stasis')) return;
     st.dimStasisTimer = 0.65;
     st.dimStasisCrit = true;
+    // 双核连携【零时贯日】：切维瞬间直接充满 100% 锁焦蓄能，下一枪无缝贯穿狙击！
+    if (hasSynergy('rift_overclock')) {
+      st.focusCharge = 1.0;
+      st.focusHoldTimer = 0.85;
+      st.focusWasLocked = true;
+      st.focusLockFlash = 0.24;
+    }
     var p = G.game && G.game.player;
     if (p) {
       if (G.JuiceVFX && G.JuiceVFX.spawnRing) G.JuiceVFX.spawnRing(p.x, p.y, 16, 150, '#38bdf8', 3.6, 0.34, true);
-      if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('维隙定格 · 敌弹冻结 + 下枪 2x 暴击!', '#38bdf8', 15);
+      if (G.game && G.game.spawnPlayerText) {
+        G.game.spawnPlayerText(hasSynergy('rift_overclock') ? '★ 零时贯日 · 切维冻弹 + 100% 贯穿锁焦!' : '维隙定格 · 敌弹冻结 + 下枪 2x 暴击!', '#38bdf8', 15);
+      }
     }
   }
 
@@ -463,7 +619,11 @@
     CORE_LIST: CORE_LIST,
     reset: reset,
     has: has,
+    hasSynergy: hasSynergy,
     grantRandomCore: grantRandomCore,
+    openCoreDraft: openCoreDraft,
+    chooseDraftIndex: chooseDraftIndex,
+    closeCoreDraft: closeCoreDraft,
     onChestOpened: onChestOpened,
     onPlayerFire: onPlayerFire,
     onEnemyKilled: onEnemyKilled,
