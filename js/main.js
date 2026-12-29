@@ -1421,7 +1421,7 @@
         game.elapsed += dt;
         game.player.update(dt, input);
         G.Items.update(dt, rdt);
-        if (G.Scene && G.Scene.update) G.Scene.update(dt, game.camera, game.viewW, game.viewH);
+        if (G.Scene && G.Scene.update) G.Scene.update(dt, game.camera, game.viewW, game.viewH, rdt);
         var freezeRaiders = !!(G.DimWar && G.DimWar.isUltFreezeActive && G.DimWar.isUltFreezeActive() && G.M3 && G.M3.raiders && G.M3.raiders.length);
         var snapCount = 0;
         if (freezeRaiders) {

@@ -59,8 +59,8 @@
     return { canvas: cvs, ctx: c };
   }
 
-  // 2.5 秒优雅愈合的极细弹道/冲刺空间切痕池（零 GC 固定槽位，1:1 矢量锐利切口）
-  var MAX_SLASHES = 160;
+  // 极细锐利弹道/冲刺空间切痕池（零 GC 固定槽位，短尾丝带自动收尾愈合，杜绝满屏蛛网凌乱）
+  var MAX_SLASHES = 72;
   var slashPool = [];
   var slashCursor = 0;
   var activeSlashCount = 0;
@@ -71,10 +71,10 @@
       x0: 0, y0: 0,
       x1: 0, y1: 0,
       ux: 1, uy: 0,
-      w: 3.0,
+      w: 2.0,
       life: 0,
-      maxLife: 2.5,
-      rim: 'rgba(14, 165, 233, 0.45)'
+      maxLife: 0.65,
+      rim: 'rgba(14, 165, 233, 0.34)'
     });
   }
 
@@ -84,7 +84,7 @@
 
   var skyCraters = [];
   var SKY_CRATER_CAP = 42;
-  var MAX_SKY_SLITS = 96;
+  var MAX_SKY_SLITS = 44;
   var skySlitPool = [];
   var skySlitCursor = 0;
   var activeSkySlitCount = 0;
@@ -1077,18 +1077,19 @@
   }
 
   // ==================== 极细锐利弹道刀痕（2.5s 优雅白雾愈合 · 零灰晕零脏点） ====================
-  Scene.stainTrail = function (x0, y0, x1, y1, width, rimColor, tag, duration) {
+  Scene.stainTrail = function (x0, y0, x1, y1, width, rimColor, tag, duration, maxLen) {
     var dx = x1 - x0;
     var dy = y1 - y0;
     var len = Math.hypot(dx, dy);
     if (len < 1.2) return;
     var ux = dx / len;
     var uy = dy / len;
-    var w = Math.max(2.0, Math.min(7.0, width || 3.0));
-    var dur = duration || 2.5;
-    var rim = rimColor || 'rgba(14, 165, 233, 0.42)';
+    var w = Math.max(1.2, Math.min(6.0, width || 2.0));
+    var dur = duration || 0.55;
+    var capLen = Math.max(48, Math.min(480, maxLen || 150));
+    var rim = rimColor || 'rgba(14, 165, 233, 0.34)';
 
-    // 同颗子弹沿直线继续飞行时无缝延展同一道刀痕，彻底杜绝拼接圆点与叠层脏缝
+    // 同颗子弹沿直线飞行时呈「短尾彗星丝带」向前滑动（超过 capLen 自动收尾），彻底告别全屏蜘蛛网式杂乱线条！
     if (tag) {
       for (var i = 0; i < MAX_SLASHES; i++) {
         var cur = slashPool[i];
@@ -1097,11 +1098,17 @@
         var cdy = y1 - cur.y0;
         var clen = Math.hypot(cdx, cdy);
         var dot = cur.ux * ux + cur.uy * uy;
-        if (dot > 0.996 && clen < 1400 && Math.hypot(x0 - cur.x1, y0 - cur.y1) < 28) {
+        if (dot > 0.992 && Math.hypot(x0 - cur.x1, y0 - cur.y1) < 36) {
+          var nux = cdx / Math.max(0.001, clen);
+          var nuy = cdy / Math.max(0.001, clen);
           cur.x1 = x1;
           cur.y1 = y1;
-          cur.ux = cdx / Math.max(0.001, clen);
-          cur.uy = cdy / Math.max(0.001, clen);
+          if (clen > capLen) {
+            cur.x0 = x1 - nux * capLen;
+            cur.y0 = y1 - nuy * capLen;
+          }
+          cur.ux = nux;
+          cur.uy = nuy;
           cur.life = dur;
           cur.maxLife = dur;
           return;
@@ -1114,8 +1121,13 @@
     if (!slot.active) activeSlashCount++;
     slot.active = true;
     slot.tag = tag || 0;
-    slot.x0 = x0;
-    slot.y0 = y0;
+    if (len > capLen) {
+      slot.x0 = x1 - ux * capLen;
+      slot.y0 = y1 - uy * capLen;
+    } else {
+      slot.x0 = x0;
+      slot.y0 = y0;
+    }
     slot.x1 = x1;
     slot.y1 = y1;
     slot.ux = ux;
@@ -1375,25 +1387,31 @@
     while (decals.length > DECAL_CAP) decals.shift();
   };
 
-  // ==================== 2D 横版天幕撕裂：极细斜刀痕(2.5s愈合) + 永久暗夜天窗 + 3D地面断面映射 ====================
-  Scene.stain2DTrail = function (x0, z0, x1, z1, width, rimColor, tag, duration) {
+  // ==================== 2D 横版天幕撕裂：短尾锐利刀痕(速愈不糊屏) + 永久暗夜天窗 + 3D地面断面映射 ====================
+  Scene.stain2DTrail = function (x0, z0, x1, z1, width, rimColor, tag, duration, maxLen) {
     var dx = x1 - x0, dz = z1 - z0;
     var len = Math.hypot(dx, dz);
     if (len < 1.5) return;
     var ux = dx / len, uz = dz / len;
-    var w = Math.max(2.2, Math.min(6.5, width || 3.2));
-    var dur = duration || 2.5;
-    var rim = rimColor || 'rgba(56, 189, 248, 0.55)';
+    var w = Math.max(1.4, Math.min(5.5, width || 2.0));
+    var dur = duration || 0.55;
+    var capLen = Math.max(48, Math.min(440, maxLen || 145));
+    var rim = rimColor || 'rgba(56, 189, 248, 0.42)';
     if (tag) {
       for (var i = 0; i < MAX_SKY_SLITS; i++) {
         var cur = skySlitPool[i];
         if (!cur.active || cur.tag !== tag) continue;
         var cdx = x1 - cur.x0, cdz = z1 - cur.z0;
         var clen = Math.hypot(cdx, cdz);
-        if ((cur.ux * ux + cur.uz * uz) > 0.994 && clen < 1300 && Math.hypot(x0 - cur.x1, z0 - cur.z1) < 34) {
+        if ((cur.ux * ux + cur.uz * uz) > 0.990 && Math.hypot(x0 - cur.x1, z0 - cur.z1) < 38) {
+          var nux = cdx / Math.max(0.001, clen);
+          var nuz = cdz / Math.max(0.001, clen);
           cur.x1 = x1; cur.z1 = z1;
-          cur.ux = cdx / Math.max(0.001, clen);
-          cur.uz = cdz / Math.max(0.001, clen);
+          if (clen > capLen) {
+            cur.x0 = x1 - nux * capLen;
+            cur.z0 = z1 - nuz * capLen;
+          }
+          cur.ux = nux; cur.uz = nuz;
           cur.life = dur; cur.maxLife = dur;
           return;
         }
@@ -1403,7 +1421,12 @@
     skySlitCursor = (skySlitCursor + 1) % MAX_SKY_SLITS;
     if (!slot.active) activeSkySlitCount++;
     slot.active = true; slot.tag = tag || 0;
-    slot.x0 = x0; slot.z0 = z0; slot.x1 = x1; slot.z1 = z1;
+    if (len > capLen) {
+      slot.x0 = x1 - ux * capLen; slot.z0 = z1 - uz * capLen;
+    } else {
+      slot.x0 = x0; slot.z0 = z0;
+    }
+    slot.x1 = x1; slot.z1 = z1;
     slot.ux = ux; slot.uz = uz; slot.w = w;
     slot.life = dur; slot.maxLife = dur; slot.rim = rim;
   };
@@ -1944,14 +1967,16 @@
     ctx.restore();
   };
 
-  Scene.update = function (dt, camera, viewW, viewH) {
+  Scene.update = function (dt, camera, viewW, viewH, rawDt) {
     animTime += dt;
-    if (activeSlashCount > 0 && dt > 0) {
+    // 时停静止期间让已发射过的残余弹痕仍保持 0.34x 缓慢自愈消散，避免地面残留杂乱丝网遮挡读弹
+    var slashDt = (rawDt != null && rawDt > dt) ? Math.max(dt, rawDt * 0.34) : dt;
+    if (activeSlashCount > 0 && slashDt > 0) {
       var alive = 0;
       for (var si = 0; si < MAX_SLASHES; si++) {
         var sl = slashPool[si];
         if (!sl.active) continue;
-        sl.life -= dt;
+        sl.life -= slashDt;
         if (sl.life <= 0) {
           sl.active = false;
           sl.life = 0;
@@ -1961,12 +1986,12 @@
       }
       activeSlashCount = alive;
     }
-    if (activeSkySlitCount > 0 && dt > 0) {
+    if (activeSkySlitCount > 0 && slashDt > 0) {
       var alive2 = 0;
       for (var s2i = 0; s2i < MAX_SKY_SLITS; s2i++) {
         var sl2 = skySlitPool[s2i];
         if (!sl2.active) continue;
-        sl2.life -= dt;
+        sl2.life -= slashDt;
         if (sl2.life <= 0) { sl2.active = false; sl2.life = 0; }
         else alive2++;
       }
@@ -2039,10 +2064,10 @@
         if (Math.max(sl.x0, sl.x1) < visMinX || Math.min(sl.x0, sl.x1) > visMaxX ||
             Math.max(sl.y0, sl.y1) < visMinY || Math.min(sl.y0, sl.y1) > visMaxY) continue;
         var frac = clamp(sl.life / Math.max(0.01, sl.maxLife), 0, 1);
-        // 尾部随愈合缓慢向前收拢，刀口顺滑变细合拢
-        var healProg = frac < 0.72 ? (1 - frac / 0.72) : 0;
-        var sx0 = sl.x0 + (sl.x1 - sl.x0) * (healProg * 0.42);
-        var sy0 = sl.y0 + (sl.y1 - sl.y0) * (healProg * 0.42);
+        // 尾部随愈合顺滑向前追赶弹头收拢，呈现利落丝带感而非全屏静态黑线
+        var healProg = 1 - frac;
+        var sx0 = sl.x0 + (sl.x1 - sl.x0) * (healProg * 0.78);
+        var sy0 = sl.y0 + (sl.y1 - sl.y0) * (healProg * 0.78);
         var sx1 = sl.x1;
         var sy1 = sl.y1;
         var sdx = sx1 - sx0, sdy = sy1 - sy0;
@@ -2093,11 +2118,11 @@
           if (Math.max(rsl.x0, rsl.x1) < visMinX || Math.min(rsl.x0, rsl.x1) > visMaxX ||
               Math.max(rsl.y0, rsl.y1) < visMinY || Math.min(rsl.y0, rsl.y1) > visMaxY) continue;
           var rfrac = clamp(rsl.life / Math.max(0.01, rsl.maxLife), 0, 1);
-          var rheal = rfrac < 0.72 ? (1 - rfrac / 0.72) : 0;
-          ctx.globalAlpha = rfrac * 0.52;
+          var rheal = 1 - rfrac;
+          ctx.globalAlpha = rfrac * 0.34;
           ctx.strokeStyle = rsl.rim;
           ctx.beginPath();
-          ctx.moveTo(rsl.x0 + (rsl.x1 - rsl.x0) * (rheal * 0.42), rsl.y0 + (rsl.y1 - rsl.y0) * (rheal * 0.42));
+          ctx.moveTo(rsl.x0 + (rsl.x1 - rsl.x0) * (rheal * 0.78), rsl.y0 + (rsl.y1 - rsl.y0) * (rheal * 0.78));
           ctx.lineTo(rsl.x1, rsl.y1);
           ctx.stroke();
         }

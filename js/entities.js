@@ -1328,15 +1328,18 @@
     var stepDist = Math.hypot(this.x - this.prevX, this.is2DBullet ? ((this.z || 0) - (this.prevZ || 0)) : (this.y - this.prevY));
     this.distTraveled += stepDist;
     if (stepDist > 1.5 && G.Scene) {
-      var trailW = this.isPlayer
-        ? (this.isCrit ? 4.4 : (this.weaponKind === 'shotgun' ? 2.6 : 3.2))
-        : 3.4;
+      // 三级清晰弹道视觉分层：高光暴击/锁焦/弹反留长暗渊裂痕，常规/霰弹/派生微尾速消，敌弹短绯尾不糊屏
+      var isSigShot = !!(this.isPlayer && (this.isCrit || this.isFocusShot || this.isParried));
+      var isLightSpam = !!(this.isPlayer && !isSigShot && (this.weaponKind === 'shotgun' || this.isProcBullet));
+      var trailW = isSigShot ? 3.4 : (isLightSpam ? 1.3 : (this.isPlayer ? 1.9 : 1.8));
+      var trailDur = isSigShot ? 1.05 : (isLightSpam ? 0.30 : (this.isPlayer ? 0.48 : 0.36));
+      var trailCap = isSigShot ? 340 : (isLightSpam ? 84 : (this.isPlayer ? 135 : 102));
       var trailRim = this.isPlayer
-        ? (this.isCrit ? 'rgba(245, 158, 11, 0.58)' : 'rgba(56, 189, 248, 0.45)')
-        : 'rgba(225, 29, 72, 0.62)';
+        ? (isSigShot ? 'rgba(245, 158, 11, 0.52)' : (isLightSpam ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.32)'))
+        : 'rgba(225, 29, 72, 0.48)';
       var in2DShot = !!(this.is2DBullet || (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()));
       if (in2DShot && G.Scene.stain2DTrail) {
-        G.Scene.stain2DTrail(this.prevX, Math.max(4, this.prevZ || 12), this.x, Math.max(4, this.z || 12), trailW, trailRim, this.slashTag, 2.5);
+        G.Scene.stain2DTrail(this.prevX, Math.max(4, this.prevZ || 12), this.x, Math.max(4, this.z || 12), trailW, trailRim, this.slashTag, trailDur, trailCap);
       } else if (this.is1DRail && G.DimWar && G.DimWar.getDuel && G.Scene.pulse1DWave) {
         var d1 = G.DimWar.getDuel();
         if (d1 && !this._pulsed1D) {
@@ -1344,7 +1347,7 @@
           G.Scene.pulse1DWave((this.x - d1.ox) * d1.ux + (this.y - d1.oy) * d1.uy, this.isCrit ? 26 : 16);
         }
       } else if (G.Scene.stainTrail) {
-        G.Scene.stainTrail(this.prevX, this.prevY, this.x, this.y, trailW, trailRim, this.slashTag, 2.5);
+        G.Scene.stainTrail(this.prevX, this.prevY, this.x, this.y, trailW, trailRim, this.slashTag, trailDur, trailCap);
       }
     }
     this.life -= effDt;
@@ -1362,27 +1365,27 @@
 
   // 子弹绘制严禁 shadowBlur
   Bullet.prototype.draw = function (ctx) {
-    // SUPERHOT 时停读弹增强：站定冻结瞬间，每颗敌弹前方投射 28px 猩红弹道预测矛，便于精准穿弹擦弹与弹反
+    // SUPERHOT 时停读弹增强：站定冻结瞬间，每颗敌弹前方投射简洁 22px 细锐猩红方向针（留白 7px 不遮挡弹体）
     if (!this.isPlayer && G.TimeFlow && G.TimeFlow.isFrozen && G.TimeFlow.isFrozen()) {
       var bSpd = this.is2DBullet ? Math.hypot(this.vx, this.vz || 0) : Math.hypot(this.vx, this.vy);
       if (bSpd > 20) {
         var nx = this.vx / bSpd;
         var ny = this.is2DBullet ? (-(this.vz || 0) / bSpd) : (this.vy / bSpd);
-        var bx0 = this.x;
-        var by0 = this.is2DBullet ? (this.y - (this.z || 0) * 0.85) : this.y;
-        var spLen = 28;
+        var bx0 = this.x + nx * 7;
+        var by0 = (this.is2DBullet ? (this.y - (this.z || 0) * 0.85) : this.y) + ny * 7;
+        var spLen = 20;
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 30, 60, 0.58)';
-        ctx.lineWidth = 1.7;
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.50)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(bx0, by0);
         ctx.lineTo(bx0 + nx * spLen, by0 + ny * spLen);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 30, 60, 0.86)';
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.80)';
         ctx.beginPath();
-        ctx.moveTo(bx0 + nx * (spLen + 5.5), by0 + ny * (spLen + 5.5));
-        ctx.lineTo(bx0 + nx * (spLen - 2) - ny * 3.2, by0 + ny * (spLen - 2) + nx * 3.2);
-        ctx.lineTo(bx0 + nx * (spLen - 2) + ny * 3.2, by0 + ny * (spLen - 2) - nx * 3.2);
+        ctx.moveTo(bx0 + nx * (spLen + 4.5), by0 + ny * (spLen + 4.5));
+        ctx.lineTo(bx0 + nx * (spLen - 1.5) - ny * 2.4, by0 + ny * (spLen - 1.5) + nx * 2.4);
+        ctx.lineTo(bx0 + nx * (spLen - 1.5) + ny * 2.4, by0 + ny * (spLen - 1.5) - nx * 2.4);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
