@@ -19,18 +19,45 @@
   var STAIN_SIZE = Math.round(CHUNK_SIZE * STAIN_SCALE); // 720x720 1:1 全清晰像素遮罩（零糊边）
   var CHUNK_COUNT = GRID_COLS * GRID_ROWS;
   var stainMasks = [];
+  var stainCtxs = [];
   var rimLayers = [];
+  var rimCtxs = [];
   var composedChunks = [];
+  var composedCtxs = [];
   var chunkHasStain = [];
   var chunkDirty = [];
   for (var _ci = 0; _ci < CHUNK_COUNT; _ci++) {
     stainMasks.push(null);
+    stainCtxs.push(null);
     rimLayers.push(null);
+    rimCtxs.push(null);
     composedChunks.push(null);
+    composedCtxs.push(null);
     chunkHasStain.push(false);
     chunkDirty.push(false);
   }
   var scratchChunk = null;
+  var scratchCtx = null;
+
+  // 创建强制软件内存后端（willReadFrequently:true）的离屏画布：
+  // 彻底规避 Windows Edge/Chrome 集显上多块 720×720 离屏 Canvas 触发 ANGLE/Skia 显存池复用花屏/跨标签串色 Bug！
+  function createSafeOffscreen(w, h) {
+    var cvs = document.createElement('canvas');
+    cvs.width = w;
+    cvs.height = h;
+    var c = null;
+    try {
+      c = cvs.getContext('2d', { willReadFrequently: true });
+    } catch (e) {}
+    if (!c) c = cvs.getContext('2d');
+    if (c) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.clearRect(0, 0, w, h);
+    }
+    return { canvas: cvs, ctx: c };
+  }
 
   // 2.5 秒优雅愈合的极细弹道/冲刺空间切痕池（零 GC 固定槽位，1:1 矢量锐利切口）
   var MAX_SLASHES = 160;
@@ -515,10 +542,11 @@
 
   function bakeChunk(cx, cy) {
     var w = G.CFG.world;
-    var cvs = document.createElement('canvas');
-    cvs.width = CHUNK_SIZE;
-    cvs.height = CHUNK_SIZE;
-    var ctx = cvs.getContext('2d');
+    var safe = createSafeOffscreen(CHUNK_SIZE, CHUNK_SIZE);
+    var cvs = safe.canvas;
+    var ctx = safe.ctx;
+    ctx.fillStyle = '#f2f5fa';
+    ctx.fillRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
 
     var ox = cx * CHUNK_SIZE;
     var oy = cy * CHUNK_SIZE;
@@ -769,10 +797,11 @@
 
   function bakeDarkChunk(cx, cy) {
     var w = G.CFG.world;
-    var cvs = document.createElement('canvas');
-    cvs.width = CHUNK_SIZE;
-    cvs.height = CHUNK_SIZE;
-    var ctx = cvs.getContext('2d');
+    var safe = createSafeOffscreen(CHUNK_SIZE, CHUNK_SIZE);
+    var cvs = safe.canvas;
+    var ctx = safe.ctx;
+    ctx.fillStyle = '#141b27';
+    ctx.fillRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
 
     var ox = cx * CHUNK_SIZE;
     var oy = cy * CHUNK_SIZE;
@@ -868,16 +897,14 @@
 
   function ensureStainLayer(idx) {
     if (!stainMasks[idx]) {
-      var mc = document.createElement('canvas');
-      mc.width = STAIN_SIZE;
-      mc.height = STAIN_SIZE;
-      stainMasks[idx] = mc;
+      var mObj = createSafeOffscreen(STAIN_SIZE, STAIN_SIZE);
+      stainMasks[idx] = mObj.canvas;
+      stainCtxs[idx] = mObj.ctx;
     }
     if (!rimLayers[idx]) {
-      var rc = document.createElement('canvas');
-      rc.width = STAIN_SIZE;
-      rc.height = STAIN_SIZE;
-      rimLayers[idx] = rc;
+      var rObj = createSafeOffscreen(STAIN_SIZE, STAIN_SIZE);
+      rimLayers[idx] = rObj.canvas;
+      rimCtxs[idx] = rObj.ctx;
     }
     chunkHasStain[idx] = true;
     chunkDirty[idx] = true;
@@ -887,33 +914,37 @@
     var idx = cy * GRID_COLS + cx;
     if (!chunkHasStain[idx]) return getChunk(cx, cy);
     if (!composedChunks[idx]) {
-      var cc = document.createElement('canvas');
-      cc.width = CHUNK_SIZE;
-      cc.height = CHUNK_SIZE;
-      composedChunks[idx] = cc;
+      var cObj = createSafeOffscreen(CHUNK_SIZE, CHUNK_SIZE);
+      composedChunks[idx] = cObj.canvas;
+      composedCtxs[idx] = cObj.ctx;
       chunkDirty[idx] = true;
     }
     if (chunkDirty[idx]) {
       if (!scratchChunk) {
-        scratchChunk = document.createElement('canvas');
-        scratchChunk.width = CHUNK_SIZE;
-        scratchChunk.height = CHUNK_SIZE;
+        var sObj = createSafeOffscreen(CHUNK_SIZE, CHUNK_SIZE);
+        scratchChunk = sObj.canvas;
+        scratchCtx = sObj.ctx;
       }
-      var fctx = composedChunks[idx].getContext('2d');
-      var sctx = scratchChunk.getContext('2d');
+      var fctx = composedCtxs[idx];
+      var sctx = scratchCtx;
       var whiteCvs = getChunk(cx, cy);
       var darkCvs = getDarkChunk(cx, cy);
 
-      // 1. 底层铺纯白瓷砖 + 边缘暗红/浓墨晕边
+      // 1. 底层铺不透明纯白底 + 瓷砖 + 边缘暗红/浓墨晕边
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
       fctx.globalCompositeOperation = 'source-over';
-      fctx.clearRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
+      fctx.globalAlpha = 1;
+      fctx.fillStyle = '#f2f5fa';
+      fctx.fillRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
       fctx.drawImage(whiteCvs, 0, 0);
       if (rimLayers[idx]) {
         fctx.drawImage(rimLayers[idx], 0, 0, CHUNK_SIZE, CHUNK_SIZE);
       }
 
-      // 2. 用墨迹遮罩像素级裁切出旧版暗黑科幻地板
+      // 2. 用墨迹遮罩像素级裁切出旧版暗黑科幻地板（软件内存后端防显存污染）
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
       sctx.globalCompositeOperation = 'source-over';
+      sctx.globalAlpha = 1;
       sctx.clearRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
       sctx.drawImage(stainMasks[idx], 0, 0, CHUNK_SIZE, CHUNK_SIZE);
       sctx.globalCompositeOperation = 'source-in';
@@ -937,8 +968,8 @@
         var idx = cy * GRID_COLS + cx;
         ensureStainLayer(idx);
         fn(
-          stainMasks[idx].getContext('2d'),
-          rimLayers[idx].getContext('2d'),
+          stainCtxs[idx],
+          rimCtxs[idx],
           cx * CHUNK_SIZE,
           cy * CHUNK_SIZE
         );
@@ -975,10 +1006,9 @@
     if (vignetteCanvas && vignetteW === ivw && vignetteH === ivh) return vignetteCanvas;
     vignetteW = ivw;
     vignetteH = ivh;
-    var cvs = document.createElement('canvas');
-    cvs.width = ivw;
-    cvs.height = ivh;
-    var vctx = cvs.getContext('2d');
+    var vObj = createSafeOffscreen(ivw, ivh);
+    var cvs = vObj.canvas;
+    var vctx = vObj.ctx;
     var grad = vctx.createRadialGradient(
       ivw * 0.5, ivh * 0.5, Math.min(ivw, ivh) * 0.42,
       ivw * 0.5, ivh * 0.5, Math.hypot(ivw, ivh) * 0.58
@@ -1011,8 +1041,8 @@
     dust.length = 0;
     decals.length = 0;
     for (var i = 0; i < CHUNK_COUNT; i++) {
-      if (stainMasks[i]) stainMasks[i].getContext('2d').clearRect(0, 0, STAIN_SIZE, STAIN_SIZE);
-      if (rimLayers[i]) rimLayers[i].getContext('2d').clearRect(0, 0, STAIN_SIZE, STAIN_SIZE);
+      if (stainCtxs[i]) stainCtxs[i].clearRect(0, 0, STAIN_SIZE, STAIN_SIZE);
+      if (rimCtxs[i]) rimCtxs[i].clearRect(0, 0, STAIN_SIZE, STAIN_SIZE);
       chunkHasStain[i] = false;
       chunkDirty[i] = false;
     }

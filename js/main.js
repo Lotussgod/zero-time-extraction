@@ -1613,6 +1613,11 @@
   }
 
   function render() {
+    var curDpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (game.viewW !== window.innerWidth || game.viewH !== window.innerHeight || game.dpr !== curDpr) {
+      resizeCanvas();
+    }
+    ctx.setTransform(game.dpr, 0, 0, game.dpr, 0, 0);
     ctx.fillStyle = G.CFG.world.voidColor;
     ctx.fillRect(0, 0, game.viewW, game.viewH);
 
