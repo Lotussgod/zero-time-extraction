@@ -473,6 +473,12 @@
     return true;
   }
 
+  // 可变跳高（松开跳跃键立即截断上升速度，短按小跳、长按大跳，平台跳落指哪打哪）
+  function onJumpRelease(player) {
+    if (st.mode !== '2D' || !player || st.slamming) return;
+    if ((player.vz || 0) > 190) player.vz *= 0.56;
+  }
+
   function worldToVisual(wx, wy, wz, out) {
     var dst = out || st.tmpPt;
     var p = st.pitch;
@@ -635,8 +641,10 @@
     if (player && st.mode === '2D') {
       player.y = st.anchorY; // 严锁横版深度，杜绝 W/S 偷改导致回 3D 瞬移卡墙
       prevZ = player.z || 0;
-      // Q5=A：跳跃顶点滞空（Apex Hang：|vz|<82 时重力减半）
-      var gravMult = (!st.slamming && prevZ > 6 && Math.abs(player.vz || 0) < 82) ? 0.52 : 1.0;
+      // 空中冲刺滞空（Air-Dash Hang）+ 跳跃顶点滞空（Apex Hang）
+      var airDashing = (player.dashTimer || 0) > 0 && prevZ > 0 && !st.slamming;
+      var gravMult = airDashing ? 0.06 : ((!st.slamming && prevZ > 6 && Math.abs(player.vz || 0) < 82) ? 0.52 : 1.0);
+      if (airDashing && (player.vz || 0) < 0) player.vz = 0;
       player.vz = (player.vz || 0) - GRAVITY * gravMult * rawDt;
       player.z = prevZ + player.vz * rawDt;
       landed = false;
@@ -666,6 +674,11 @@
       if (landed) {
         st.jumpsLeft = 2;
         st.coyoteTimer = 0.10;
+        if (prevZ > 8 && !st.slamming) {
+          player.squashX = 1.24;
+          player.squashY = 0.78;
+          if (G.JuiceVFX && G.JuiceVFX.spawnJumpFx) G.JuiceVFX.spawnJumpFx(player.x, st.anchorY, player.z, true);
+        }
         if (st.slamming) {
           st.slamming = false;
           st.jumpBufferTimer = 0;
@@ -1032,6 +1045,7 @@
     consumeBackstab: consumeBackstab,
     isBackstabReady: function () { return st.backstabReady > 0; },
     triggerDropThru: triggerDropThru,
+    onJumpRelease: onJumpRelease,
     worldToVisual: worldToVisual,
     computeAim: computeAim,
     trigger2DAction: trigger2DAction,

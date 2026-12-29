@@ -56,6 +56,8 @@
     this.maxShield = 0;
     this.shield = 0;
     this.shieldRegenTimer = 0;
+    this.dashBufferTimer = 0;
+    this.dashTailTimer = 0;
     this.shieldGateCd = 0;
     this._m14BurstCount = 0;
     this._lastM14SplashShotId = 0;
@@ -75,6 +77,10 @@
     this.dashInvuln = 0;
     this.dashDirX = 1;
     this.dashDirY = 0;
+    this.dashBufferTimer = 0;
+    this.dashBufX = 0;
+    this.dashBufY = 0;
+    this.dashTailTimer = 0;
     this.afterimageTimer = 0;
     this.overweightDashWarnTimer = 0;
 
@@ -110,6 +116,8 @@
     this.moveHealTextCd = 0;
     this.z = 0;
     this.vz = 0;
+    this.dashBufferTimer = 0;
+    this.dashTailTimer = 0;
     this.shieldGateCd = 0;
     this._m14BurstCount = 0;
     this._lastM14SplashShotId = 0;
@@ -140,11 +148,21 @@
         G.game.spawnPlayerText('刺激针突破超重冲刺！', '#ffd86b', 14);
       }
     }
-    if (this.dashCooldown > 0 || this.dashTimer > 0) return false;
+    if (this.dashCooldown > 0 || this.dashTimer > 0) {
+      // 0.15s 冲刺预输入缓冲：冷却临近结束或冲刺收尾按 Shift 绝不吞键
+      if (this.dashCooldown <= 0.18 || this.dashTimer > 0) {
+        this.dashBufferTimer = 0.15;
+        this.dashBufX = moveX;
+        this.dashBufY = moveY;
+      }
+      return false;
+    }
+    this.dashBufferTimer = 0;
     var d = G.CFG.dash;
     if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) {
       this.dashDirX = Math.abs(moveX) > 0.01 ? (moveX > 0 ? 1 : -1) : (Math.cos(this.aimAngle) >= 0 ? 1 : -1);
       this.dashDirY = 0;
+      if ((this.z || 0) > 0) this.vz = Math.max(0, (this.vz || 0) * 0.2);
     } else {
       var len = Math.hypot(moveX, moveY);
       if (len > 0.01) {
@@ -156,6 +174,7 @@
       }
     }
     this.dashTimer = d.duration;
+    this.dashTailTimer = 0.095;
     this.dashInvuln = d.invulnDuration;
     this._dashSlashTag = (this._dashSlashTag || 900000) + 1;
     var pDashMult = (G.Protocols && G.Protocols.getDashCdMult) ? G.Protocols.getDashCdMult() : 1;
@@ -164,6 +183,7 @@
     this.squashX = 1.24;
     this.squashY = 0.80;
     if (G.TimeFlow && G.TimeFlow.pulse) G.TimeFlow.pulse((G.CFG.superhot && G.CFG.superhot.dashImpulseSec) || 0.24);
+    if (G.game && G.game.addDirectionalShake) G.game.addDirectionalShake(this.dashDirX, this.dashDirY, 2.6, 0.08);
     G.game.spawnParticles(this.x, this.y, '#38e8ff', 8, 170);
     if (G.SFX) G.SFX.play('dash');
     if (G.JuiceVFX && G.JuiceVFX.spawnDashFx) G.JuiceVFX.spawnDashFx(this.x, this.y, this.dashDirX, this.dashDirY, this.heroId);
@@ -342,17 +362,27 @@
     return G.damagePlayer(amount, fromX, fromY);
   };
 
-  Player.prototype.update = function (dt, input) {
+  Player.prototype.update = function (dt, input, rawDt) {
     var cfg = G.CFG;
-    if (this.dashCooldown > 0) this.dashCooldown -= dt;
+    var rdt = (rawDt != null && rawDt > 0) ? rawDt : dt;
+    if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - Math.max(dt, rdt * 0.26));
+    if (this.dashBufferTimer > 0) {
+      this.dashBufferTimer = Math.max(0, this.dashBufferTimer - rdt);
+      if (this.dashCooldown <= 0 && this.dashTimer <= 0) {
+        var bmx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        var bmy = (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) ? 0 : ((input.down ? 1 : 0) - (input.up ? 1 : 0));
+        if (bmx === 0 && bmy === 0) { bmx = this.dashBufX; bmy = this.dashBufY; }
+        this.tryDash(bmx, bmy);
+      }
+    }
     if (this.dashInvuln > 0) this.dashInvuln -= dt;
     if (this.hurtInvuln > 0) this.hurtInvuln -= dt;
     if (this.protectInvuln > 0) this.protectInvuln = Math.max(0, this.protectInvuln - dt);
     if (this.shieldGateCd > 0) this.shieldGateCd = Math.max(0, this.shieldGateCd - dt);
     if (this.hitFlash > 0) this.hitFlash -= dt;
-    if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
-    if (this.recoilOffset > 0) this.recoilOffset = Math.max(0, this.recoilOffset - dt * 36);
-    if (this.overweightDashWarnTimer > 0) this.overweightDashWarnTimer = Math.max(0, this.overweightDashWarnTimer - dt);
+    if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - rdt);
+    if (this.recoilOffset > 0) this.recoilOffset = Math.max(0, this.recoilOffset - rdt * 40);
+    if (this.overweightDashWarnTimer > 0) this.overweightDashWarnTimer = Math.max(0, this.overweightDashWarnTimer - rdt);
     if (this.reviveWaveTimer > 0) this.reviveWaveTimer = Math.max(0, this.reviveWaveTimer - dt);
 
     // 弓箭手被动【灵影虚化】：纯 dt 驱动（非 PLAYING 态随主循环自动冻结）
@@ -441,8 +471,24 @@
       if (overweight) {
         moveSpd = Math.max(moveSpd, cfg.player.moveSpeed * cfg.loot.overweightMinMoveRatio);
       }
-      this.vx = mx * moveSpd;
-      this.vy = my * moveSpd;
+      var targetVx = mx * moveSpd;
+      var targetVy = my * moveSpd;
+      // 顺滑冲刺收尾余速 + 干脆加减速惯性曲线（45ms 起步 / 35ms 急停，彻底消除方波生硬与冲刺断崖卡顿）
+      if (this.dashTailTimer > 0) {
+        this.dashTailTimer = Math.max(0, this.dashTailTimer - dt);
+        var tailBlend = 1 - Math.exp(-16 * dt);
+        this.vx += (targetVx - this.vx) * tailBlend;
+        this.vy += (targetVy - this.vy) * tailBlend;
+      } else {
+        var accelRate = mLen > 0 ? 26 : 32;
+        var moveLerp = 1 - Math.exp(-accelRate * Math.max(dt, rdt * 0.45));
+        this.vx += (targetVx - this.vx) * moveLerp;
+        this.vy += (targetVy - this.vy) * moveLerp;
+        if (mLen === 0 && Math.hypot(this.vx, this.vy) < 8) {
+          this.vx = 0;
+          this.vy = 0;
+        }
+      }
 
       // 收枪移动时产生极简轻残影粒子，放大移速词条体感
       if (!input.isFiring && mLen > 0) {
@@ -516,8 +562,8 @@
     // 更新准星软吸附目标（供金色收紧准星反馈）
     G.game.magnetTarget = G.M3 ? G.M3.findMagnetTarget(input.worldMouseX, input.worldMouseY) : null;
 
-    // 严格受 fireCooldown <= 0 节拍控制，杜绝狂点超速连发
-    if (this.fireCooldown > 0) this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+    // 严格受 fireCooldown <= 0 节拍控制；在 SUPERHOT 静止态下允许以 0.62× 实时流速平滑转好，彻底消灭静止单点发黏感
+    if (this.fireCooldown > 0) this.fireCooldown = Math.max(0, this.fireCooldown - Math.max(dt, rdt * 0.62));
     if (input.isFiring && this.fireCooldown <= 0) {
       var frMult = (G.Tactical && G.Tactical.getFireRateMult) ? G.Tactical.getFireRateMult() : 1;
       if (G.Protocols && G.Protocols.getPlayerFireRateMult) frMult *= G.Protocols.getPlayerFireRateMult();
@@ -638,12 +684,20 @@
     } else {
       G.game.spawnParticles(muzzleX, vfxY, '#ffe985', G.CFG.feel.muzzleParticles, 130);
     }
-    G.game.addShake(G.CFG.feel.shakeFire);
+    // 差异化枪械反方向后坐力踢屏（霰弹重踢 / 步枪干脆点踢 / 弓弦轻弹 / 棱镜脉冲）
+    var kickMag = hero.visual === 'shotgun' ? 4.4 : (hero.visual === 'bow' ? 1.6 : (this.heroId === 'sentry' ? 2.5 : 2.1));
+    var kickDur = hero.visual === 'shotgun' ? 0.115 : 0.075;
+    if (G.game.addDirectionalShake) {
+      G.game.addDirectionalShake(-Math.cos(fireAngle), -Math.sin(fireAngle), kickMag, kickDur);
+    } else {
+      G.game.addShake(G.CFG.feel.shakeFire);
+    }
+    if (G.game.onPlayerFiredKick) G.game.onPlayerFiredKick(hero.visual || 'rifle');
     if (G.SFX) {
       var fireSfxKey = hero.visual === 'shotgun' ? 'shotgun'
         : (hero.visual === 'bow' ? 'shootBow'
         : (this.heroId === 'sentry' ? 'shootSentry' : 'shootRifle'));
-      G.SFX.play(fireSfxKey);
+      G.SFX.play(fireSfxKey, { pitch: 0.96 + Math.random() * 0.08 });
     }
     G.emit('onFire', { player: this, bullets: spawned, angle: fireAngle });
   };
@@ -922,6 +976,7 @@
 
     // 触发类伤害（连锁/爆炸）严禁二次触发 onHit
     if (!isProc) {
+      if (G.game && G.game.onHitConfirm) G.game.onHitConfirm(isCrit, this.hp <= 0);
       if (isCrit && G.game.addDirectionalShake && Number.isFinite(kbAngle)) {
         G.game.addDirectionalShake(Math.cos(kbAngle), Math.sin(kbAngle), 4.2, 0.09);
       }
@@ -969,7 +1024,8 @@
         G.Scene.stainKill(this.x, this.y, this.radius || 16, kbAngle, !!(this.isElite || this.isBoss || this.isRaider));
       }
       if (G.JuiceVFX && G.JuiceVFX.spawnKillJuice) G.JuiceVFX.spawnKillJuice(this);
-      if (this.isElite && G.game.addHitstop) G.game.addHitstop(0.032);
+      if (G.game.addHitstop) G.game.addHitstop((this.isElite || this.isBoss) ? 0.034 : 0.015);
+      if (G.game.addZoomPunch) G.game.addZoomPunch((this.isElite || this.isBoss) ? 0.028 : 0.013);
       if (G.M14 && G.M14.getCombatStackSummary && G.game.player && G.game.inventory) {
         var killSum = G.M14.getCombatStackSummary(G.game.inventory.combatMods);
         if (killSum && killSum.shieldOnKill > 0) {

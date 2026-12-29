@@ -88,6 +88,11 @@
   };
 
   var crosshairSpread = 0;
+  var crosshairKick = 0;
+  var hitmarkerTimer = 0;
+  var hitmarkerMax = 0.12;
+  var hitmarkerKind = 0; // 0=普通命中 1=暴击 2=击杀
+  var camZoomPunch = 0;
   var hitstopTimer = 0;
   var _raiderSnap = [];
   for (var _rsi = 0; _rsi < 12; _rsi++) _raiderSnap.push({ r: null, x: 0, y: 0, aim: 0, tel: 0, burst: 0 });
@@ -124,6 +129,25 @@
     addHitstop: function (sec) {
       if (G.state !== 'PLAYING') return;
       hitstopTimer = Math.min(0.08, Math.max(hitstopTimer, sec || 0.04));
+    },
+
+    addZoomPunch: function (mag) {
+      if (G.state !== 'PLAYING') return;
+      camZoomPunch = Math.min(0.045, Math.max(camZoomPunch, mag || 0.015));
+    },
+
+    onPlayerFiredKick: function (visual) {
+      var k = visual === 'shotgun' ? 8.5 : (visual === 'bow' ? 4.2 : 5.2);
+      crosshairKick = Math.min(13, crosshairKick + k);
+    },
+
+    onHitConfirm: function (isCrit, isKill) {
+      var nextKind = isKill ? 2 : (isCrit ? 1 : 0);
+      if (nextKind >= hitmarkerKind || hitmarkerTimer <= 0.03) {
+        hitmarkerKind = nextKind;
+        hitmarkerMax = isKill ? 0.22 : (isCrit ? 0.17 : 0.11);
+        hitmarkerTimer = hitmarkerMax;
+      }
     },
 
     getHitstopTimer: function () {
@@ -232,6 +256,9 @@
       this.eliteNoRedStreak = 0;
       this.magnetTarget = null;
       crosshairSpread = 0;
+      crosshairKick = 0;
+      hitmarkerTimer = 0;
+      camZoomPunch = 0;
       hitstopTimer = 0;
       G.Items.reset();
       if (G.Scene && G.Scene.reset) G.Scene.reset();
@@ -290,6 +317,9 @@
       this.eliteNoRedStreak = 0;
       this.magnetTarget = null;
       crosshairSpread = 0;
+      crosshairKick = 0;
+      hitmarkerTimer = 0;
+      camZoomPunch = 0;
       hitstopTimer = 0;
       G.Items.reset();
       if (G.Scene && G.Scene.reset) G.Scene.reset();
@@ -839,7 +869,10 @@
         if (G.DimWar && G.DimWar.switchDim) G.DimWar.switchDim('1D');
         return;
       }
-      if (e.button === 0) input.isFiring = true;
+      if (e.button === 0) {
+        input.isFiring = true;
+        if (G.TimeFlow && G.TimeFlow.firePulse) G.TimeFlow.firePulse(0.18);
+      }
     }
   });
 
@@ -1037,7 +1070,13 @@
   });
 
   window.addEventListener('keyup', function (e) {
-    if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+      input.up = false;
+      if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
+    }
+    else if (e.code === 'Space') {
+      if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
+    }
     else if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
     else if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
     else if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
@@ -1376,13 +1415,16 @@
     tf.lastMY = input.mouseY;
 
     var target = cfg.idleScale || 0.045;
-    if (moving || firing || dashing || tf.firePulse > 0 || tf.actionPulse > 0) {
+    var activeInput = !!(moving || firing || dashing || tf.firePulse > 0 || tf.actionPulse > 0);
+    if (activeInput) {
       target = 1.0;
+      // 起步/开火瞬间立即托底 0.48 流速，彻底消灭静止态起步粘脚与单点发滞感
+      if (tf.scale < 0.48) tf.scale = 0.48;
     } else if (md > 3.5) {
       target = Math.min(0.14, (cfg.aimScale || 0.075) + md * 0.002);
     }
 
-    var rate = target > tf.scale ? 28 : 13;
+    var rate = target > tf.scale ? 34 : 14;
     tf.scale += (target - tf.scale) * (1 - Math.exp(-rate * rawDt));
     if (tf.scale < 0.03) tf.scale = 0.03;
     if (tf.scale > 1.0) tf.scale = 1.0;
@@ -1459,7 +1501,7 @@
         G.DimCollapse.update(rdt);
       } else {
         game.elapsed += dt;
-        game.player.update(dt, input);
+        game.player.update(dt, input, rdt);
         G.Items.update(dt, rdt);
         if (G.Scene && G.Scene.update) G.Scene.update(dt, game.camera, game.viewW, game.viewH, rdt);
         var freezeRaiders = !!(G.DimWar && G.DimWar.isUltFreezeActive && G.DimWar.isUltFreezeActive() && G.M3 && G.M3.raiders && G.M3.raiders.length);
@@ -1504,8 +1546,13 @@
         if (G.SynergyCombo && G.SynergyCombo.update) G.SynergyCombo.update(dt);
         updateWaveSpawner(dt);
 
-        var targetSpread = input.isFiring ? 5.5 : 0;
+        var targetSpread = input.isFiring ? 4.2 : 0;
         crosshairSpread += (targetSpread - crosshairSpread) * (1 - Math.exp(-18 * rdt));
+        if (crosshairKick > 0.05) crosshairKick *= Math.exp(-22 * rdt);
+        else crosshairKick = 0;
+        if (hitmarkerTimer > 0) hitmarkerTimer = Math.max(0, hitmarkerTimer - rdt);
+        if (camZoomPunch > 0.0005) camZoomPunch *= Math.exp(-18 * rdt);
+        else camZoomPunch = 0;
 
         for (var i = 0; i < game.enemies.length; i++) {
           game.enemies[i].update(dt, game.player);
@@ -1555,8 +1602,13 @@
 
     var cam = game.camera;
     var cCfg = G.CFG.camera;
-    var lookX = Math.cos(game.player.aimAngle) * cCfg.lookAhead;
-    var lookY = Math.sin(game.player.aimAngle) * cCfg.lookAhead;
+    // 动态前瞻视野：准星贴身零晃动，拉远平滑扩展至 84px，叠加轻微移动方向预判
+    var mdxN = (input.mouseX - game.viewW * 0.5) / Math.max(1, game.viewW * 0.5);
+    var mdyN = (input.mouseY - game.viewH * 0.5) / Math.max(1, game.viewH * 0.5);
+    var mRad = Math.min(1, Math.hypot(mdxN, mdyN));
+    var dynLook = mRad < 0.08 ? 0 : ((mRad - 0.08) / 0.92) * Math.max(82, cCfg.lookAhead * 1.9);
+    var lookX = Math.cos(game.player.aimAngle) * dynLook + (game.player.vx || 0) * 0.075;
+    var lookY = Math.sin(game.player.aimAngle) * dynLook + (game.player.vy || 0) * 0.075;
     var followFactor = 1 - Math.exp(-cCfg.smooth * rdt);
     cam.x += (game.player.x + lookX - cam.x) * followFactor;
     if (G.DimCinema && G.DimCinema.st && G.DimCinema.st.pitch < 0.85) {
@@ -1566,7 +1618,8 @@
       cam.y += (game.player.y + lookY - cam.y) * followFactor;
     }
     var tgtZoom = ((G.DimWar && G.DimWar.getTargetZoom) ? G.DimWar.getTargetZoom() : 1.0)
-      + ((G.DimCinema && G.DimCinema.getZoomOvershoot) ? G.DimCinema.getZoomOvershoot() : 0);
+      + ((G.DimCinema && G.DimCinema.getZoomOvershoot) ? G.DimCinema.getZoomOvershoot() : 0)
+      + camZoomPunch;
     cam.zoom = (cam.zoom > 0.1 ? cam.zoom : 1.0) + (tgtZoom - (cam.zoom > 0.1 ? cam.zoom : 1.0)) * (1 - Math.exp(-7 * rdt));
     if (G.state === 'PLAYING') {
       cam.shake = Math.max(0, cam.shake - G.CFG.feel.shakeDecay * rdt);
@@ -1624,14 +1677,15 @@
     var x = input.mouseX;
     var y = input.mouseY;
     var locked = !!game.magnetTarget;
-    var gap = locked ? Math.max(2.5, 5 + crosshairSpread - 2.4) : 5 + crosshairSpread;
-    var len = locked ? 8 : 7;
+    var spreadNow = crosshairSpread + crosshairKick;
+    var gap = locked ? Math.max(2.5, 5 + spreadNow - 2.4) : 5 + spreadNow;
+    var len = locked ? 8.5 : 7.2;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.lineCap = 'round';
 
-    // 纯白赛博地板专用高对比准星：白边托衬 + 暗墨十字 + 锁敌猩红闪烁
+    // 纯白金殿高对比准星：白边托衬 + 暗墨十字 + 锁敌猩红闪烁 + 单发回弹
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.lineWidth = 4.2;
     ctx.beginPath();
@@ -1644,6 +1698,47 @@
     ctx.strokeStyle = locked ? '#ff1e3c' : (input.isFiring ? '#ff3654' : '#111622');
     ctx.lineWidth = 2.2;
     ctx.stroke();
+
+    // 命中确认 Hitmarker ×（普通白黑 / 暴击熔金大× / 击杀猩红爆裂×）
+    if (hitmarkerTimer > 0) {
+      var hmT = hitmarkerTimer / Math.max(0.01, hitmarkerMax);
+      var hmIn = (hitmarkerKind === 2 ? 6.5 : 5.0) + (1 - hmT) * 3.5;
+      var hmOut = hmIn + (hitmarkerKind === 2 ? 9.5 : (hitmarkerKind === 1 ? 8.0 : 6.0));
+      var hmCol = hitmarkerKind === 2 ? '#ff1e3c' : (hitmarkerKind === 1 ? '#f5c242' : '#ffffff');
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, hmT * 1.6);
+      ctx.strokeStyle = '#070a12';
+      ctx.lineWidth = hitmarkerKind === 2 ? 4.8 : 3.8;
+      ctx.beginPath();
+      ctx.moveTo(-hmOut, -hmOut); ctx.lineTo(-hmIn, -hmIn);
+      ctx.moveTo(hmOut, -hmOut); ctx.lineTo(hmIn, -hmIn);
+      ctx.moveTo(-hmOut, hmOut); ctx.lineTo(-hmIn, hmIn);
+      ctx.moveTo(hmOut, hmOut); ctx.lineTo(hmIn, hmIn);
+      ctx.stroke();
+      ctx.strokeStyle = hmCol;
+      ctx.lineWidth = hitmarkerKind === 2 ? 2.6 : 2.0;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 准星下方极简冲刺冷却微弧（余光即可确认 Shift 冲刺转好）
+    var pl = game.player;
+    if (pl && pl.dashCooldown > 0) {
+      var dMax = Math.max(0.2, G.CFG.dash.cooldown * ((pl.stats && pl.stats.dashCdMult) || 1));
+      var dProg = G.Util.clamp(1 - pl.dashCooldown / dMax, 0, 1);
+      var a0 = Math.PI * 0.25;
+      var a1 = Math.PI * 0.75;
+      ctx.strokeStyle = 'rgba(7, 10, 18, 0.55)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, a0, a1);
+      ctx.stroke();
+      ctx.strokeStyle = '#f5c242';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, a0, a0 + (a1 - a0) * dProg);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = locked ? '#ff1e3c' : (input.isFiring ? '#ff1e3c' : '#111622');
     ctx.beginPath();
