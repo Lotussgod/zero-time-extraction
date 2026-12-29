@@ -372,7 +372,8 @@
     var p = G.game && G.game.player;
     if (!p) return false;
     var force = !!(opts && opts.force);
-    if (!force && (G.state !== 'PLAYING' || st.switchCd > 0)) return false;
+    var allowQuickReturn3D = (norm === '3D' && st.dim !== '3D' && st.switchCd <= Math.max(0.25, SWITCH_CD - 0.22));
+    if (!force && (G.state !== 'PLAYING' || (st.switchCd > 0 && !allowQuickReturn3D))) return false;
     if (norm === st.dim) return false;
     if (!force && st.duel && st.duel.forceTimer > 0) {
       if (G.game && G.game.spawnPlayerText) G.game.spawnPlayerText('强制斗牛中 · ' + st.duel.forceTimer.toFixed(1) + 's', '#ff6b85', 13);
@@ -794,21 +795,22 @@
     if (G.M14 && G.M14.onEnemyKilled) G.M14.onEnemyKilled(enemy);
   }
 
-  function update(dt) {
+  function update(dt, rawDt) {
     var p = G.game && G.game.player;
-    if (st.switchCd > 0) st.switchCd = Math.max(0, st.switchCd - dt);
+    var rdt = Math.max(dt, rawDt || dt || 0);
+    if (st.switchCd > 0) st.switchCd = Math.max(0, st.switchCd - rdt);
     if (st.surgeTimer > 0) st.surgeTimer = Math.max(0, st.surgeTimer - dt);
-    if (st.wheelDebounce > 0) st.wheelDebounce = Math.max(0, st.wheelDebounce - dt);
-    if (st.ultFxTimer > 0) st.ultFxTimer = Math.max(0, st.ultFxTimer - dt);
+    if (st.wheelDebounce > 0) st.wheelDebounce = Math.max(0, st.wheelDebounce - rdt);
+    if (st.ultFxTimer > 0) st.ultFxTimer = Math.max(0, st.ultFxTimer - rdt);
     if (st.grazeTimer > 0) st.grazeTimer = Math.max(0, st.grazeTimer - dt);
     if (st.grazeInvuln > 0) st.grazeInvuln = Math.max(0, st.grazeInvuln - dt);
     if (st.grazeExitInvuln > 0) st.grazeExitInvuln = Math.max(0, st.grazeExitInvuln - dt);
     if (st.entryInvuln > 0) st.entryInvuln = Math.max(0, st.entryInvuln - dt);
-    if (st.grazeCd > 0) st.grazeCd = Math.max(0, st.grazeCd - dt);
-    if (_switchFx.active && (_switchFx.timer -= dt) <= 0) _switchFx.active = false;
-    if (_unlockFx.active && (_unlockFx.timer -= dt) <= 0) _unlockFx.active = false;
-    if (_slashFx.active && (_slashFx.timer -= dt) <= 0) _slashFx.active = false;
-    if (_lockCallout.active && (_lockCallout.timer -= dt) <= 0) _lockCallout.active = false;
+    if (st.grazeCd > 0) st.grazeCd = Math.max(0, st.grazeCd - rdt);
+    if (_switchFx.active && (_switchFx.timer -= rdt) <= 0) _switchFx.active = false;
+    if (_unlockFx.active && (_unlockFx.timer -= rdt) <= 0) _unlockFx.active = false;
+    if (_slashFx.active && (_slashFx.timer -= rdt) <= 0) _slashFx.active = false;
+    if (_lockCallout.active && (_lockCallout.timer -= rdt) <= 0) _lockCallout.active = false;
     for (var gi = 0; gi < AFTERIMAGE_CAP; gi++) {
       var gh = _afterimagePool[gi];
       if (gh.active && (gh.life -= dt) <= 0) gh.active = false;
@@ -979,11 +981,8 @@
     }
 
     if (_lockCallout.active) {
-      var lf = U.clamp(_lockCallout.timer / Math.max(0.01, _lockCallout.maxTimer), 0, 1);
-      ctx.save(); ctx.globalAlpha = Math.min(1, lf * 1.4); ctx.translate(_lockCallout.x, _lockCallout.y - (1 - lf) * 18);
-      ctx.font = '900 18px "Segoe UI", "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-      ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(_lockCallout.text, 0, 0);
-      ctx.fillStyle = _lockCallout.color; ctx.fillText(_lockCallout.text, 0, 0); ctx.restore();
+      // 玩家顶部已通过暗色胶囊浮窗展示 1D 锁敌提示，此处不再重复叠字覆盖 Boss 血条名牌
+      _lockCallout.active = false;
     }
 
     var hideTags = !!(G.TimeFlow && G.TimeFlow.isPureMode && G.TimeFlow.isPureMode());

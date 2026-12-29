@@ -740,6 +740,15 @@
       var hot = (b.bossState === 'SLOW_WINDUP' || b.bossState === 'FAST_WINDUP' || b.bossState === 'CRIMSON_1D_WINDUP' || b.bossState === 'SNIPER_SIGHT' || b.bossState === 'DIM_SHIFT_CAST');
       _edgeCands.push({ x: b.x, y: b.y, pri: hot ? 100 : 85, fill: '#ff3654', stroke: '#ffd86b', tag: hot ? '!' : 'B' });
     }
+    if (G.game && G.game.enemies) {
+      for (var oi = 0; oi < G.game.enemies.length; oi++) {
+        var oe = G.game.enemies[oi];
+        if (oe && !oe.dead && oe.isOmniBoss) {
+          var oHot = (oe.aiState === 'SWEEP_WINDUP' || oe.aiState === 'VERDICT_WINDUP');
+          _edgeCands.push({ x: oe.x, y: oe.y, pri: oHot ? 102 : 90, fill: '#ff1e3c', stroke: '#ffd166', tag: oHot ? '!' : 'Ω' });
+        }
+      }
+    }
     if (G.M3 && G.M3.beacon && !G.M3.beacon.completed) {
       _edgeCands.push({ x: G.M3.beacon.x, y: G.M3.beacon.y, pri: 60, fill: '#2ef5c8', stroke: INK, tag: '撤' });
     }
@@ -771,10 +780,11 @@
   function drawRadar(ctx) {
     var game = G.game, p = game.player, vw = game.viewW, vh = game.viewH;
     var size = (vh < 700 || vw < 900) ? 112 : 144;
+    var edgePad = (vw <= 1180 || vh <= 760) ? 10 : 16;
     if (!hudRightEl) hudRightEl = document.querySelector('.hud-right');
     var topY = 76;
-    if (hudRightEl) { var rect = hudRightEl.getBoundingClientRect(); if (rect && rect.bottom > 0) topY = Math.round(U.clamp(rect.bottom, 66, 92)) + 8; }
-    var rx = vw - size - 16, ry = topY, pulse = 0.55 + Math.abs(Math.sin((game.elapsed || 0) * 5.0)) * 0.45, rad = 14, pad = 8, inner = size - pad * 2;
+    if (hudRightEl) { var rect = hudRightEl.getBoundingClientRect(); if (rect && rect.bottom > 0) topY = Math.round(U.clamp(rect.bottom, 58, 92)) + 8; }
+    var rx = vw - size - edgePad, ry = topY, pulse = 0.55 + Math.abs(Math.sin((game.elapsed || 0) * 5.0)) * 0.45, rad = 14, pad = 8, inner = size - pad * 2;
 
     ctx.save();
     // 柔雾琉璃圆角战术雷达底盘（与纯白柔光 HUD 无缝融为一体）
@@ -894,6 +904,13 @@
       }
     }
     if (hasActiveBoss()) { var bsp = mapPt(activeBoss.x, activeBoss.y, rx, ry, size); ctx.fillStyle = '#e11d48'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bsp.x, bsp.y, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    for (var omi = 0; omi < enemies.length; omi++) {
+      var omb = enemies[omi];
+      if (!omb || omb.dead || !omb.isOmniBoss) continue;
+      var omp = mapPt(omb.x, omb.y, rx, ry, size);
+      ctx.fillStyle = '#ff1e3c'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(omp.x, omp.y - 5.2); ctx.lineTo(omp.x + 5.2, omp.y); ctx.lineTo(omp.x, omp.y + 5.2); ctx.lineTo(omp.x - 5.2, omp.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     var pp = mapPt(p.x, p.y, rx, ry, size);
     ctx.translate(pp.x, pp.y); ctx.rotate(p.aimAngle || 0);
     ctx.fillStyle = '#182234'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;

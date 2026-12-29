@@ -785,6 +785,7 @@
 
   function syncLoadHudPosition() {
     var loadEl = document.getElementById('load-hud');
+    var comboEl = document.getElementById('combo-hud');
     var hudRight = document.querySelector('.hud-right');
     if (!loadEl || !hudRight) return;
     var vw = window.innerWidth || 1280;
@@ -793,9 +794,14 @@
     var rect = hudRight.getBoundingClientRect();
     var topY = 76;
     if (rect && rect.bottom > 0) {
-      topY = Math.round(Math.max(66, Math.min(92, rect.bottom))) + 8;
+      topY = Math.round(Math.max(58, Math.min(92, rect.bottom))) + 8;
     }
-    loadEl.style.top = (topY + radarSize + 10) + 'px';
+    var loadTop = topY + radarSize + 10;
+    loadEl.style.top = loadTop + 'px';
+    if (comboEl) {
+      var loadH = loadEl.offsetHeight || 68;
+      comboEl.style.top = (loadTop + loadH + 8) + 'px';
+    }
   }
 
   function findInteractiveTarget(el) {

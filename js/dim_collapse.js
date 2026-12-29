@@ -1214,8 +1214,9 @@
       gR.addColorStop(1, 'rgba(225, 29, 72, 0)');
       ctx.fillStyle = gR; ctx.fillRect(vw - edge, 0, edge, vh);
 
-      // 顶部状态胶囊下方常驻轻警告条（若未显示大横幅则居于 100px，否则避让到 156px）
-      var py = st.bannerTimer > 0 ? 156 : 100;
+      var ftueShift = (G.PortfolioSuite && G.PortfolioSuite.isFtueActive && G.PortfolioSuite.isFtueActive()) ? 36 : 0;
+      // 顶部状态胶囊下方常驻轻警告条（动态避让 FTUE 引导与坍缩大横幅）
+      var py = (st.bannerTimer > 0 ? 154 : 98) + ftueShift;
       var pw = 256, ph = 26, px = Math.round((vw - pw) * 0.5), pr = 13;
       ctx.beginPath();
       ctx.moveTo(px + pr, py); ctx.lineTo(px + pw - pr, py);
@@ -1245,7 +1246,8 @@
     if (st.dimFold.active && !st.crushing && st.bannerTimer <= 0 && !st.playerOutside) {
       var is1DOv = st.dimFold.mode === '1D';
       var dpPulse = 0.55 + Math.sin(st.clock * 7.0) * 0.45;
-      var dpw = 316, dph = 26, dpx = Math.round((vw - dpw) * 0.5), dpy = 100, dpr = 13;
+      var ftueShiftD = (G.PortfolioSuite && G.PortfolioSuite.isFtueActive && G.PortfolioSuite.isFtueActive()) ? 36 : 0;
+      var dpw = 316, dph = 26, dpx = Math.round((vw - dpw) * 0.5), dpy = 98 + ftueShiftD, dpr = 13;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(dpx + dpr, dpy); ctx.lineTo(dpx + dpw - dpr, dpy);
@@ -1302,7 +1304,8 @@
       var bw = Math.min(440, vw - 48);
       var bh = 48;
       var bx = Math.round((vw - bw) * 0.5);
-      var by = 100;
+      var ftueShiftB = (G.PortfolioSuite && G.PortfolioSuite.isFtueActive && G.PortfolioSuite.isFtueActive()) ? 36 : 0;
+      var by = 98 + ftueShiftB;
       var r = 13;
 
       ctx.save();
@@ -1575,6 +1578,7 @@
     isWarning: function () { return st.warnNode >= 1; },
     isDoublePhase: function () { return !!st.doubleTriggered; },
     isDimFoldActive: function () { return !!st.dimFold.active; },
+    hasBannerVisible: function () { return st.bannerTimer > 0 && !!st.bannerTitle; },
     getDimFoldMode: function () { return st.dimFold.active ? st.dimFold.mode : '3D'; },
     // 评审速览专用：一键推进坍缩阶段（面 → 折 → 线 → 点 → 最后15s归零）
     advancePhaseForReview: function () {

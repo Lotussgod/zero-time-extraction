@@ -433,13 +433,22 @@
     if (b.aiState === 'VERDICT_WINDUP') {
       b.aiTimer -= dt;
       if (b.aiTimer <= 0) {
-        // 未被 1D 斗牛打断：释放 12 方向猩红弹幕新星
+        // 未被 1D 斗牛打断：释放 12 方向猩红弹幕新星（兼容 2D 垂直平面）
         bossSt.verdictPulse = { active: true, x: b.x, y: b.y, r: 24, maxR: 420 };
         if (G.Bullet && G.game && G.game.bullets) {
+          var vIn2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
           for (var vi = 0; vi < 12; vi++) {
             var va = (Math.PI * 2 * vi) / 12;
             var vb = new G.Bullet(b.x, b.y, va, 390, 18, 6.8, 2.0, false, 0);
             vb.color = '#ff1e3c';
+            if (vIn2D) {
+              vb.is2DBullet = true;
+              vb.z = 22;
+              vb.prevZ = 22;
+              vb.vx = Math.cos(va) * 390;
+              vb.vy = 0;
+              vb.vz = -Math.sin(va) * 390;
+            }
             G.game.bullets.push(vb);
           }
         }
@@ -643,9 +652,9 @@
       var prevR = sw.r;
       sw.r += 660 * dt;
       if (p && !sw.hitDone && !sw.dodged) {
-        var distP = Math.hypot(p.x - sw.x, p.y - sw.y);
+        var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
+        var distP = in2D ? Math.abs(p.x - sw.x) : Math.hypot(p.x - sw.x, p.y - sw.y);
         if (distP >= prevR - 22 && distP <= sw.r + 22) {
-          var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
           var airborne = (p.z || 0) >= 18;
           if (in2D && airborne) {
             sw.dodged = true;
@@ -750,7 +759,13 @@
     var bw = Math.min(480, vw - 40);
     var bh = 34;
     var bx = Math.round((vw - bw) * 0.5);
-    var by = 148;
+    // 动态避让顶部的 FTUE 引导胶囊与维度坍缩横幅，确保任何分辨率零重叠
+    var by = ftue.active ? 136 : 100;
+    if (G.DimCollapse && G.DimCollapse.hasBannerVisible && G.DimCollapse.hasBannerVisible()) {
+      by += 54;
+    } else if (G.DimCollapse && G.DimCollapse.isDimFoldActive && G.DimCollapse.isDimFoldActive()) {
+      by += 32;
+    }
     var r = 12;
     ctx.save();
     ctx.globalAlpha = a;
@@ -977,6 +992,7 @@
     openBriefModal: openBriefModal,
     closeBriefModal: closeBriefModal,
     startFtueNext: function () { ftue.forceNext = true; },
+    isFtueActive: function () { return !!ftue.active; },
     isBossActive: function () { return !!(bossSt.ent && !bossSt.ent.dead); }
   };
 })();

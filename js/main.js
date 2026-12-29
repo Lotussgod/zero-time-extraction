@@ -159,20 +159,40 @@
     },
 
     spawnText: function (x, y, text, color, size) {
-      this.texts.push(new G.FloatingText(x, y, text, color, size));
+      var sz = size || 14;
+      var ty = y;
+      var minGap = Math.max(18, sz + 4);
+      for (var i = 0; i < this.texts.length; i++) {
+        var ot = this.texts[i];
+        if (!ot.isToast && Math.abs(ot.x - x) < 68 && Math.abs(ot.y - ty) < minGap) {
+          ty = Math.min(ty, ot.y - minGap);
+        }
+      }
+      if (this.texts.length >= 42) this.texts.shift();
+      this.texts.push(new G.FloatingText(x, ty, text, color, sz, false));
     },
 
     spawnPlayerText: function (text, color, size) {
       var p = this.player;
       if (!p) return;
-      var baseY = p.y - 56;
+      var sz = Math.min(16, size || 14);
+      var gap = Math.max(28, sz + 13);
+      var baseY = p.y - 62;
+      var activeToasts = [];
       for (var i = 0; i < this.texts.length; i++) {
         var t = this.texts[i];
-        if (Math.abs(t.x - p.x) < 96 && Math.abs(t.y - baseY) < 20) {
-          baseY = Math.min(baseY, t.y - 20);
+        if (t.isToast) {
+          activeToasts.push(t);
+          if (Math.abs(t.x - p.x) < 160 && Math.abs(t.y - baseY) < gap) {
+            baseY = Math.min(baseY, t.y - gap);
+          }
         }
       }
-      this.texts.push(new G.FloatingText(p.x, baseY, text, color || '#ffd45a', size || 15));
+      // 最多同时保留 3 条玩家上方胶囊提示，超限时让最旧的一条加速淡出，绝不糊成文字墙
+      if (activeToasts.length >= 3) {
+        activeToasts[0].life = Math.min(activeToasts[0].life, 0.16);
+      }
+      this.texts.push(new G.FloatingText(p.x, baseY, text, color || '#ffd45a', sz, true));
     },
 
     toggleInventory: function () {
@@ -1456,7 +1476,7 @@
         if (!isPureMode() && G.Tactical && G.Tactical.update) G.Tactical.update(dt);
         if (!isPureMode() && G.ContractsPod && G.ContractsPod.update) G.ContractsPod.update(dt);
         if (G.Cover && G.Cover.update) G.Cover.update(dt);
-        if (G.DimWar && G.DimWar.update) G.DimWar.update(dt);
+        if (G.DimWar && G.DimWar.update) G.DimWar.update(dt, rdt);
         if (G.DimCinema && G.DimCinema.update) G.DimCinema.update(dt, game.player, game.enemies, game.bullets);
         if (G.JuiceVFX && G.JuiceVFX.update) G.JuiceVFX.update(dt);
         if (G.M14 && G.M14.update) G.M14.update(dt);
@@ -1496,8 +1516,9 @@
       game.particles[p].update(dt);
       if (game.particles[p].life <= 0) game.particles.splice(p, 1);
     }
+    var textDt = Math.max(dt, rdt * 0.68);
     for (var t = game.texts.length - 1; t >= 0; t--) {
-      game.texts[t].update(dt);
+      game.texts[t].update(textDt);
       if (game.texts[t].life <= 0) game.texts.splice(t, 1);
     }
     for (var a = game.afterimages.length - 1; a >= 0; a--) {

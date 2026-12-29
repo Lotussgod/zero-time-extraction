@@ -1549,36 +1549,66 @@
     ctx.restore();
   };
 
-  function FloatingText(x, y, text, color, size) {
+  function FloatingText(x, y, text, color, size, isToast) {
     this.x = x;
     this.y = y;
     this.text = text;
     this.color = color;
     this.size = size || 14;
-    this.maxLife = G.CFG.feel.damageTextLife;
+    this.isToast = !!isToast;
+    this.maxLife = this.isToast ? Math.max(1.35, G.CFG.feel.damageTextLife) : G.CFG.feel.damageTextLife;
     this.life = this.maxLife;
   }
 
   FloatingText.prototype.update = function (dt) {
-    this.y -= G.CFG.feel.damageTextRise * dt;
+    var rise = this.isToast ? (G.CFG.feel.damageTextRise * 0.62) : G.CFG.feel.damageTextRise;
+    this.y -= rise * dt;
     this.life -= dt;
   };
 
   FloatingText.prototype.draw = function (ctx) {
     var t = G.Util.clamp(this.life / Math.max(0.001, this.maxLife), 0, 1);
+    var alpha = this.isToast ? Math.min(1, t * 2.2) : t;
     var age = this.maxLife - this.life;
-    var popScale = age < 0.13 ? (1 + (1 - age / 0.13) * (this.size >= 20 ? 0.5 : 0.3)) : 1;
+    var popScale = age < 0.13 ? (1 + (1 - age / 0.13) * (this.size >= 20 ? 0.35 : 0.22)) : 1;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.scale(popScale, popScale);
-    ctx.globalAlpha = t;
-    ctx.font = '800 ' + this.size + 'px "Segoe UI", sans-serif';
+    ctx.globalAlpha = alpha;
+    ctx.font = '800 ' + this.size + 'px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.lineWidth = 3.2;
-    ctx.strokeStyle = 'rgba(7, 10, 18, 0.9)';
-    ctx.strokeText(this.text, 0, 0);
-    ctx.fillStyle = this.color;
-    ctx.fillText(this.text, 0, 0);
+    ctx.textBaseline = 'middle';
+    if (this.isToast) {
+      var tw = Math.min(340, ctx.measureText(this.text).width + 18);
+      var th = this.size + 10;
+      var rx = -tw * 0.5;
+      var ry = -th * 0.5;
+      var rad = th * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(rx + rad, ry);
+      ctx.lineTo(rx + tw - rad, ry);
+      ctx.quadraticCurveTo(rx + tw, ry, rx + tw, ry + rad);
+      ctx.lineTo(rx + tw, ry + th - rad);
+      ctx.quadraticCurveTo(rx + tw, ry + th, rx + tw - rad, ry + th);
+      ctx.lineTo(rx + rad, ry + th);
+      ctx.quadraticCurveTo(rx, ry + th, rx, ry + th - rad);
+      ctx.lineTo(rx, ry + rad);
+      ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = this.color;
+      ctx.fillText(this.text, 0, 0.5);
+    } else {
+      ctx.lineWidth = 3.0;
+      ctx.strokeStyle = 'rgba(7, 10, 18, 0.88)';
+      ctx.strokeText(this.text, 0, 0);
+      ctx.fillStyle = this.color;
+      ctx.fillText(this.text, 0, 0);
+    }
     ctx.restore();
   };
 
