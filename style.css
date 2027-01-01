@@ -8705,7 +8705,7 @@ body.in-lobby .m15-belt-hud { display: none; }
   color: #ffffff;
 }
 
-/* 移动端轻量触屏虚拟操控（桌面默认完全隐藏） */
+/* 移动端全套触屏虚拟操控与响应式布局（桌面键鼠默认完全隐藏） */
 .mobile-touch-controls {
   display: none;
   position: fixed;
@@ -8714,6 +8714,7 @@ body.in-lobby .m15-belt-hud { display: none; }
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 body.is-touch-device .mobile-touch-controls:not(.hidden) {
@@ -8723,16 +8724,19 @@ body.is-touch-device .mobile-touch-controls:not(.hidden) {
 .mobile-rotate-tip {
   display: none;
   position: fixed;
-  top: 56px;
+  bottom: calc(174px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px 12px;
-  background: #0b0f1a;
+  padding: 3px 10px;
+  background: rgba(11, 15, 26, 0.84);
   color: #f5c242;
-  border: 2px solid #f5c242;
-  font-size: 12px;
+  border: 1.5px solid rgba(245, 194, 66, 0.72);
+  font-size: 10px;
   font-weight: 800;
+  letter-spacing: 0.04em;
   white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.82;
 }
 
 @media (orientation: portrait) and (max-width: 680px) {
@@ -8743,10 +8747,10 @@ body.is-touch-device .mobile-touch-controls:not(.hidden) {
 
 .mobile-stick-zone {
   position: fixed;
-  left: 18px;
-  bottom: 22px;
-  width: 124px;
-  height: 124px;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 136px;
+  height: 136px;
   pointer-events: auto;
   touch-action: none;
   display: flex;
@@ -8755,63 +8759,597 @@ body.is-touch-device .mobile-touch-controls:not(.hidden) {
 }
 
 .mobile-stick-base {
-  width: 96px;
-  height: 96px;
+  position: relative;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  background: rgba(11, 15, 26, 0.56);
-  border: 2.5px solid #f5c242;
+  background: rgba(11, 15, 26, 0.54);
+  border: 2.5px solid rgba(245, 194, 66, 0.85);
+  box-shadow: 3px 3px 0 #070a12;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.mobile-stick-zone.is-active .mobile-stick-base {
+  background: rgba(11, 15, 26, 0.74);
+  border-color: #ff2a4b;
+}
+
+.mobile-stick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(250, 246, 238, 0.28);
+  pointer-events: none;
 }
 
 .mobile-stick-knob {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: #f5c242;
   border: 2.5px solid #070a12;
+  box-shadow: 2px 2px 0 #070a12;
+}
+
+.mobile-stick-zone.is-active .mobile-stick-knob {
+  background: #ff2a4b;
 }
 
 .mobile-action-pad {
   position: fixed;
-  right: 16px;
-  bottom: 22px;
-  display: grid;
-  grid-template-columns: repeat(2, 68px);
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
   pointer-events: auto;
   touch-action: none;
 }
 
+.mob-util-row {
+  display: flex;
+  gap: 6px;
+}
+
+.mob-main-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
 .mob-btn {
-  height: 52px;
-  background: rgba(11, 15, 26, 0.86);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 15, 26, 0.88);
   color: #faf6ee;
   border: 2px solid #f5c242;
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 900;
+  letter-spacing: 0.02em;
   box-shadow: 3px 3px 0 #070a12;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background 0.12s ease, opacity 0.12s ease;
+}
+
+.mob-btn:active,
+.mob-btn.is-pressed,
+.mob-btn.is-active-hold {
+  transform: translate(2px, 2px) scale(0.95);
+  box-shadow: 1px 1px 0 #070a12;
+}
+
+.mob-btn.is-mini {
+  min-width: 56px;
+  height: 36px;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+
+.mob-btn.is-sub {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 11.5px;
 }
 
 .mob-btn.is-fire {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
   background: #ff2a4b;
   color: #ffffff;
-  border-color: #070a12;
+  border: 3px solid #070a12;
+  font-size: 14px;
+  box-shadow: 3.5px 3.5px 0 #070a12;
 }
 
-.mob-btn.is-dash {
+.mob-btn.is-fire.is-pressed {
+  background: #ffd13b;
+  color: #070a12;
+}
+
+.mob-btn.is-jump {
   background: #f5c242;
   color: #070a12;
   border-color: #070a12;
 }
 
-@media (max-width: 720px) {
+.mob-btn.is-dash {
+  background: #162238;
+  color: #60e8ff;
+  border-color: #38bdf8;
+}
+
+.mob-btn.is-dash.is-cooling {
+  opacity: 0.56;
+  color: #94a3b8;
+  border-color: #64748b;
+}
+
+.mob-btn.is-dim.is-in-2d {
+  background: #0ea5e9;
+  color: #070a12;
+  border-color: #070a12;
+}
+
+.mob-btn.is-1d {
+  border-color: #ff2a4b;
+  color: #ff8fa3;
+}
+
+.mob-btn.is-1d.is-locked {
+  opacity: 0.45;
+  border-color: #64748b;
+  color: #94a3b8;
+}
+
+.mob-btn.is-1d.is-in-1d {
+  background: #ff2a4b;
+  color: #ffffff;
+  border-color: #f5c242;
+}
+
+.mob-btn.is-stim {
+  background: #064e3b;
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+.mob-btn.is-stim.is-empty {
+  opacity: 0.36;
+  background: rgba(11, 15, 26, 0.72);
+  color: #94a3b8;
+  border-color: #475569;
+}
+
+.mob-btn.is-stim.is-urgent {
+  background: #10b981;
+  color: #070a12;
+  border-color: #faf6ee;
+}
+
+/* 触屏局内 HUD 避让：把血条/法则移到左上角，隐藏右下重复切维面板与键鼠提示 */
+body.is-touch-device .hud-bottom-right,
+body.is-touch-device #controls-hint {
+  display: none !important;
+}
+
+body.is-touch-device .hud-bottom-dock,
+body.is-touch-device #hud.pure-superhot-hud .hud-bottom-dock {
+  top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+  max-width: 210px;
+  gap: 4px;
+}
+
+body.is-touch-device .hud-bottom-dock .dock-hp-panel,
+body.is-touch-device #hud.pure-superhot-hud .hud-bottom-dock .dock-hp-panel {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 8px;
+}
+
+body.is-touch-device .hud-bottom-dock .dock-actions,
+body.is-touch-device #hud.pure-superhot-hud .dock-actions {
+  display: none !important;
+}
+
+body.is-touch-device .hud-bottom-dock .hp-notch-tag,
+body.is-touch-device .hud-bottom-dock .hero-passive-hud {
+  display: none;
+}
+
+body.is-touch-device .law-cores-hud {
+  gap: 3px;
+}
+
+body.is-touch-device .law-core-slot {
+  font-size: 9.5px;
+  padding: 2px 5px;
+}
+
+body.is-touch-device #ieg-review-dock {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  left: calc(8px + env(safe-area-inset-left, 0px));
+}
+
+body.is-touch-device .ieg-review-toggle {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+body.is-touch-device #sh-raid-hud {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  padding: 4px 8px 5px;
+  min-width: 0;
+  max-width: 48vw;
+}
+
+body.is-touch-device .sh-raid-top {
+  gap: 5px;
+}
+
+body.is-touch-device .sh-phase-tag {
+  font-size: 9.5px;
+  padding: 1px 5px;
+}
+
+body.is-touch-device .sh-clock-val {
+  font-size: 13px;
+}
+
+body.is-touch-device .sh-time-pill {
+  display: none;
+}
+
+body.is-touch-device .hud-right {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  gap: 4px;
+}
+
+body.is-touch-device .hud-right .stat-chip {
+  padding: 3px 6px;
+  min-width: 42px;
+}
+
+body.is-touch-device .hud-right .audio-hud-btn {
+  padding: 4px 6px;
+}
+
+body.is-touch-device .hud-right .audio-lbl {
+  display: none;
+}
+
+body.is-touch-device #load-hud {
+  top: calc(134px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  width: 110px;
+  padding: 4px 6px;
+  font-size: 10px;
+}
+
+body.is-touch-device #load-hud .clutch-mult-chip {
+  font-size: 9px;
+  padding: 1px 5px;
+}
+
+body.is-touch-device #ftue-banner {
+  top: calc(114px + env(safe-area-inset-top, 0px));
+  max-width: 68vw;
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+/* 移动端开场页、大厅与结算弹窗全量自适应（竖屏 + 横屏均可流畅触控） */
+@media (max-width: 900px), (max-height: 540px) {
+  #title-splash {
+    align-items: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 12px 28px;
+  }
+  .splash-inner {
+    margin: auto 0;
+    padding: 18px 14px 32px;
+    max-width: 100%;
+    gap: 10px;
+  }
+  .splash-kicker {
+    font-size: 9px;
+    padding: 3px 7px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .splash-title-cn {
+    font-size: 32px;
+  }
+  .splash-title-en {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+  }
+  .splash-sub {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .splash-heroes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+  .splash-hero {
+    padding: 6px 4px;
+    min-width: 0;
+  }
+  .splash-emblem svg {
+    width: 30px;
+    height: 30px;
+  }
+  .splash-hero b {
+    font-size: 11.5px;
+  }
+  .splash-hero small {
+    font-size: 8.5px;
+  }
+  .splash-start-btn {
+    width: 100%;
+    max-width: 320px;
+    padding: 12px 20px;
+    font-size: 16px;
+  }
+
+  #lobby-overlay {
+    align-items: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+  }
+  .lobby-shell {
+    height: auto;
+    min-height: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 8px 10px 26px;
+    gap: 8px;
+  }
+  .lobby-topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .lobby-brand h1 {
+    font-size: 15px;
+  }
+  .lobby-brand-tag {
+    font-size: 9px;
+  }
+  .lobby-top-stats {
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .lobby-career {
+    display: none;
+  }
+  .lobby-cash-box {
+    padding: 3px 8px;
+  }
+  .lobby-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  #lobby-overlay .lobby-heroes-bar,
+  #lobby-overlay.lobby-tier-debut:not(.debut-armory-open) .lobby-heroes-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    flex: 0 0 auto;
+    height: auto;
+  }
+  #lobby-overlay .hero-card,
+  #lobby-overlay.lobby-tier-debut:not(.debut-armory-open) .hero-card {
+    min-height: 0;
+    height: auto;
+    padding: 6px 6px 8px;
+  }
+  #lobby-overlay .hero-stage-wrap,
+  #lobby-overlay.lobby-tier-debut:not(.debut-armory-open) .hero-stage-wrap {
+    height: 62px;
+  }
+  .lobby-body,
+  #lobby-overlay.lobby-tier-debut:not(.debut-armory-open) .lobby-body {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+    gap: 8px;
+  }
+  #lobby-overlay .lobby-panel-left,
+  #lobby-overlay .lobby-panel-right {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    overflow: visible;
+  }
+  .lobby-launch-bar {
+    gap: 8px;
+  }
+  .lobby-start-btn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .lobby-portfolio-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .lobby-pf-btn {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+
+  #law-pick-overlay .law-pick-card,
+  #extract-overlay .extract-card,
+  #gameover-overlay .go-card,
+  #design-brief-overlay .brief-card {
+    max-height: 92vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 94vw;
+    padding: 14px 12px;
+  }
   .law-pick-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .law-pick-opt {
+    padding: 10px 12px;
   }
   .p5-report-card {
     flex-wrap: wrap;
+    gap: 8px;
+  }
+  .go-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .go-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 680px) {
+  .splash-heroes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #lobby-overlay .lobby-heroes-bar,
+  #lobby-overlay.lobby-tier-debut:not(.debut-armory-open) .lobby-heroes-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #lobby-overlay .hero-card-head h3,
+  #lobby-overlay .hero-card-name {
+    font-size: 12px;
+  }
+  /* 竖屏窄屏局内顶栏避让：坍缩条左对齐、右栏靠右、HP 与 IEG 叠在坍缩条下方，零重叠 */
+  #sh-raid-hud,
+  body.is-touch-device #sh-raid-hud {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    transform: none;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    width: 224px;
+    max-width: 60vw;
+    min-width: 0;
+    padding: 4px 8px 5px;
+  }
+  .sh-time-pill {
+    display: none;
+  }
+  #ieg-review-dock,
+  body.is-touch-device #ieg-review-dock {
+    top: calc(226px + env(safe-area-inset-top, 0px)) !important;
+    left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+  }
+  body.is-touch-device .hud-bottom-dock,
+  body.is-touch-device #hud.pure-superhot-hud .hud-bottom-dock {
+    top: calc(78px + env(safe-area-inset-top, 0px)) !important;
+    bottom: auto !important;
+    left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+    max-width: 186px;
+  }
+  body:not(.is-touch-device) .hud-bottom-dock {
+    max-width: 174px;
+  }
+  body:not(.is-touch-device) .hud-bottom-dock .dock-hp-panel {
+    min-width: 0;
+    width: 100%;
+    padding: 5px 8px;
+  }
+  body:not(.is-touch-device) .hud-bottom-dock .hp-notch-tag,
+  body:not(.is-touch-device) .hud-bottom-dock .hero-passive-hud {
+    display: none;
+  }
+  body:not(.is-touch-device) .hud-bottom-right .dim-hud {
+    min-width: 0;
+    width: 172px;
+    padding: 5px 6px;
+  }
+  .mobile-stick-zone {
+    width: 122px;
+    height: 122px;
+    left: 8px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-stick-base {
+    width: 94px;
+    height: 94px;
+  }
+  .mobile-stick-knob {
+    width: 40px;
+    height: 40px;
+  }
+  .mob-btn.is-fire {
+    width: 66px;
+    height: 66px;
+    font-size: 13px;
+  }
+  .mob-btn.is-sub {
+    width: 50px;
+    height: 50px;
+    font-size: 11px;
+  }
+  .mob-btn.is-mini {
+    min-width: 50px;
+    height: 34px;
+    font-size: 10px;
+    padding: 0 5px;
+  }
+  body.is-touch-device #load-hud {
+    width: 96px;
+  }
+}
+
+@media (max-height: 460px) {
+  .mobile-stick-zone {
+    width: 114px;
+    height: 114px;
+    bottom: 8px;
+  }
+  .mobile-stick-base {
+    width: 88px;
+    height: 88px;
+  }
+  .mobile-stick-knob {
+    width: 36px;
+    height: 36px;
+  }
+  .mobile-action-pad {
+    bottom: 8px;
+    gap: 5px;
+  }
+  .mob-btn.is-fire {
+    width: 62px;
+    height: 62px;
+  }
+  .mob-btn.is-sub {
+    width: 48px;
+    height: 48px;
+  }
+  .mob-btn.is-mini {
+    height: 30px;
   }
 }
 

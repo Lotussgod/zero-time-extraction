@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>遗迹撤离 · 多维肉鸽搜打撤 · M17</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -712,15 +712,24 @@
   </div>
 
   <div id="mobile-touch-controls" class="mobile-touch-controls hidden" aria-label="移动端虚拟操控">
-    <div class="mobile-rotate-tip">📱 建议横屏游玩获得完整视野</div>
+    <div id="mobile-rotate-tip" class="mobile-rotate-tip">横屏视野更佳 · 竖屏亦可直接游玩</div>
     <div id="mobile-stick-zone" class="mobile-stick-zone">
-      <div class="mobile-stick-base"><div id="mobile-stick-knob" class="mobile-stick-knob"></div></div>
+      <div class="mobile-stick-base">
+        <span class="mobile-stick-ring" aria-hidden="true"></span>
+        <div id="mobile-stick-knob" class="mobile-stick-knob"></div>
+      </div>
     </div>
     <div class="mobile-action-pad">
-      <button id="mob-btn-dim2d" type="button" class="mob-btn is-dim">2D⇄3D</button>
-      <button id="mob-btn-dim1d" type="button" class="mob-btn is-1d">1D斗牛</button>
-      <button id="mob-btn-dash" type="button" class="mob-btn is-dash">冲刺/跳</button>
-      <button id="mob-btn-fire" type="button" class="mob-btn is-fire">按住开火</button>
+      <div class="mob-util-row">
+        <button id="mob-btn-dim2d" type="button" class="mob-btn is-mini is-dim">2D⇄3D</button>
+        <button id="mob-btn-dim1d" type="button" class="mob-btn is-mini is-1d is-locked">1D斗牛</button>
+        <button id="mob-btn-stim" type="button" class="mob-btn is-mini is-stim">针×1</button>
+      </div>
+      <div class="mob-main-row">
+        <button id="mob-btn-dash" type="button" class="mob-btn is-sub is-dash">闪避</button>
+        <button id="mob-btn-jump" type="button" class="mob-btn is-sub is-jump">跳跃</button>
+        <button id="mob-btn-fire" type="button" class="mob-btn is-fire">开火</button>
+      </div>
     </div>
   </div>
 

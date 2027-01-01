@@ -773,6 +773,17 @@
       hitstopTimer = 0;
       if (game.player) game.player.sentryFlying = false;
       if (G.VoidCore && G.VoidCore.cancelScope) G.VoidCore.cancelScope(false);
+      if (typeof touchState !== 'undefined' && touchState) {
+        touchState.stickId = null;
+        touchState.aimTouchId = null;
+      }
+      input.isFiring = false;
+      input.jumpHeld = false;
+      input.left = input.right = input.up = input.down = false;
+      var szReset = document.getElementById('mobile-stick-zone');
+      var knReset = document.getElementById('mobile-stick-knob');
+      if (szReset) szReset.classList.remove('is-active');
+      if (knReset) knReset.style.transform = 'translate(0px, 0px)';
     }
     if (next !== 'LAW_PICK') {
       var lpEl = document.getElementById('law-pick-overlay');
@@ -1523,9 +1534,125 @@
   }
 
   // ==================== 更新与渲染 ====================
+  var touchState = {
+    enabled: false,
+    usedTouch: false,
+    stickId: null,
+    aimTouchId: null,
+    aimClientX: 0,
+    aimClientY: 0,
+    lastDirX: 1,
+    lastDirY: 0,
+    uiSyncAccum: 0
+  };
+
+  function syncTouchAutoAim() {
+    if (!touchState.enabled || !touchState.usedTouch || G.state !== 'PLAYING' || !game.player || !game.camera) return false;
+    var p = game.player;
+    var camZoom = (game.camera.zoom > 0.1) ? game.camera.zoom : 1.0;
+    // 优先 1：玩家正在画布空白区域手动点拖瞄准
+    if (touchState.aimTouchId !== null) {
+      var rect = canvas.getBoundingClientRect();
+      var rw = rect.width > 0 ? rect.width : game.viewW;
+      var rh = rect.height > 0 ? rect.height : game.viewH;
+      input.mouseX = ((touchState.aimClientX - rect.left) * game.viewW) / rw;
+      input.mouseY = ((touchState.aimClientY - rect.top) * game.viewH) / rh;
+      input.worldMouseX = (input.mouseX - game.viewW * 0.5) / camZoom + game.camera.x;
+      input.worldMouseY = (input.mouseY - game.viewH * 0.5) / camZoom + game.camera.y;
+      return true;
+    }
+    // 优先 2：1D 斗牛模式直接锁定斗牛目标
+    var tgt = null;
+    if (G.DimWar && G.DimWar.isIn1D && G.DimWar.isIn1D() && G.DimWar.getDuelState) {
+      var ds = G.DimWar.getDuelState();
+      if (ds && ds.target && !ds.target.dead) tgt = ds.target;
+    }
+    // 优先 3：自动锁敌（最近存活敌人或掠夺者）
+    if (!tgt) {
+      tgt = findNearestHostile(p.x, p.y, 880, null);
+    }
+    var tx, ty;
+    if (tgt) {
+      tx = tgt.x;
+      ty = tgt.y;
+      // 2D 横版时保留水平方向与高度差，让准星与子弹准确贴合横版目标
+      if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) {
+        ty = p.y;
+      }
+    } else {
+      tx = p.x + touchState.lastDirX * 260;
+      ty = p.y + touchState.lastDirY * 260;
+    }
+    input.worldMouseX = tx;
+    input.worldMouseY = ty;
+    input.mouseX = (tx - game.camera.x) * camZoom + game.viewW * 0.5;
+    input.mouseY = (ty - game.camera.y) * camZoom + game.viewH * 0.5;
+    return true;
+  }
+
+  function syncMobileTouchHUD(rdt) {
+    if (!touchState.enabled) return;
+    touchState.uiSyncAccum += rdt;
+    if (touchState.uiSyncAccum < 0.08) return;
+    touchState.uiSyncAccum = 0;
+    var p = game.player;
+    var dim = (G.DimWar && G.DimWar.getDim) ? G.DimWar.getDim() : '3D';
+    var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
+    var in1D = (dim === '1D');
+
+    var jumpBtn = document.getElementById('mob-btn-jump');
+    if (jumpBtn) {
+      if (in1D) jumpBtn.textContent = '擦弹';
+      else if (p && p.heroId === 'sentry') jumpBtn.textContent = '跃/飞';
+      else if (in2D) jumpBtn.textContent = '跳跃';
+      else jumpBtn.textContent = '跳跃';
+      jumpBtn.classList.toggle('is-active-hold', !!input.jumpHeld);
+    }
+
+    var dashBtn = document.getElementById('mob-btn-dash');
+    if (dashBtn && p) {
+      var cdOn = (p.dashCooldown && p.dashCooldown > 0.06);
+      dashBtn.classList.toggle('is-cooling', !!cdOn);
+      dashBtn.textContent = cdOn ? ('闪 ' + p.dashCooldown.toFixed(1)) : '闪避';
+    }
+
+    var dim2Btn = document.getElementById('mob-btn-dim2d');
+    if (dim2Btn) {
+      dim2Btn.classList.toggle('is-in-2d', in2D);
+      dim2Btn.textContent = in2D ? '回3D' : '切2D';
+    }
+
+    var dim1Btn = document.getElementById('mob-btn-dim1d');
+    var src1d = document.getElementById('dim-key-1d');
+    if (dim1Btn) {
+      var locked1d = src1d ? src1d.classList.contains('is-locked') : false;
+      dim1Btn.classList.toggle('is-locked', locked1d && !in1D);
+      dim1Btn.classList.toggle('is-in-1d', in1D);
+      dim1Btn.textContent = in1D ? '退1D' : '1D斗牛';
+    }
+
+    var stimBtn = document.getElementById('mob-btn-stim');
+    var srcStim = document.getElementById('belt-slot-0');
+    if (stimBtn) {
+      var filled = !!(srcStim && srcStim.classList.contains('is-filled'));
+      var txt = srcStim ? (srcStim.textContent || '') : '';
+      var m = txt.match(/×(\d+)/);
+      var cnt = m ? parseInt(m[1], 10) : (filled ? 1 : 0);
+      stimBtn.textContent = '针×' + cnt;
+      stimBtn.classList.toggle('is-empty', !filled || cnt <= 0);
+      var lowHp = !!(p && p.maxHp > 0 && (p.hp / p.maxHp) <= 0.55 && cnt > 0);
+      stimBtn.classList.toggle('is-urgent', lowHp);
+    }
+  }
+
   function update(dt, rawDt) {
     var rdt = (rawDt != null && rawDt > 0) ? rawDt : dt;
-    syncMouseCoords();
+    if (!syncTouchAutoAim()) {
+      syncMouseCoords();
+    }
+    if (G.state === 'PLAYING') {
+      syncMobileTouchHUD(rdt);
+    }
 
     if (G.state === 'PLAYING') {
       if (G.DimCollapse && G.DimCollapse.isCrushing && G.DimCollapse.isCrushing()) {
@@ -1977,118 +2104,249 @@
     requestAnimationFrame(loop);
   }
 
-  // 移动端轻量虚拟摇杆与动作按钮（仅在触屏设备显示，桌面零干扰）
+  // 移动端虚拟摇杆、自动锁敌与动作按钮（手机/平板自动激活，支持 ?touch=1 预览，PC 键鼠零干扰）
   function initMobileTouchControls() {
+    var forcePreview = false;
+    try {
+      forcePreview = /[?&]touch=1\b/i.test(window.location.search || '');
+    } catch (_e) {}
+    var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     var hasTouch = ('ontouchstart' in window) || ((navigator && navigator.maxTouchPoints) > 0);
-    if (!hasTouch) return;
-    document.body.classList.add('is-touch-device');
+    var mobPad = document.getElementById('mobile-touch-controls');
+
+    function enableTouchUI() {
+      if (!touchState.enabled) {
+        touchState.enabled = true;
+        document.body.classList.add('is-touch-device');
+      }
+      touchState.usedTouch = true;
+      if (mobPad) mobPad.classList.toggle('hidden', G.state !== 'PLAYING');
+    }
+
+    if (forcePreview || coarse || (hasTouch && window.innerWidth <= 960)) {
+      enableTouchUI();
+    }
+
+    window.addEventListener('touchstart', function () {
+      enableTouchUI();
+    }, { passive: true });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!forcePreview && e && e.pointerType === 'mouse' && window.innerWidth > 960) {
+        touchState.usedTouch = false;
+      }
+    }, { passive: true });
+
     var stickZone = document.getElementById('mobile-stick-zone');
     var knob = document.getElementById('mobile-stick-knob');
     var fireBtn = document.getElementById('mob-btn-fire');
+    var jumpBtn = document.getElementById('mob-btn-jump');
     var dashBtn = document.getElementById('mob-btn-dash');
     var dim2Btn = document.getElementById('mob-btn-dim2d');
     var dim1Btn = document.getElementById('mob-btn-dim1d');
-    var stickId = null;
+    var stimBtn = document.getElementById('mob-btn-stim');
+
+    function isPadPointer(e) {
+      if (!e) return false;
+      return e.pointerType === 'touch' || e.pointerType === 'pen' || forcePreview || touchState.enabled;
+    }
+
     if (stickZone && knob) {
-      var updateStick = function (t) {
+      var updateStick = function (clientX, clientY) {
         var r = stickZone.getBoundingClientRect();
         var cx = r.left + r.width * 0.5;
         var cy = r.top + r.height * 0.5;
-        var dx = t.clientX - cx;
-        var dy = t.clientY - cy;
-        var maxR = Math.max(24, r.width * 0.36);
+        var dx = clientX - cx;
+        var dy = clientY - cy;
+        var maxR = Math.max(26, r.width * 0.36);
         var dist = Math.hypot(dx, dy) || 1;
         var cl = Math.min(maxR, dist);
         var nx = (dx / dist) * (cl / maxR);
         var ny = (dy / dist) * (cl / maxR);
         knob.style.transform = 'translate(' + Math.round(nx * maxR) + 'px,' + Math.round(ny * maxR) + 'px)';
-        input.left = nx < -0.26;
-        input.right = nx > 0.26;
-        input.up = ny < -0.26;
-        input.down = ny > 0.26;
-        // 触屏自动瞄准最近敌人，否则朝移动方向瞄准
-        var near = game.player ? findNearestHostile(game.player.x, game.player.y, 760, null) : null;
-        if (near && game.camera) {
-          input.worldMouseX = near.x;
-          input.worldMouseY = near.y;
-          input.mouseX = (near.x - game.camera.x) + game.viewW * 0.5;
-          input.mouseY = (near.y - game.camera.y) + game.viewH * 0.5;
-        } else if (game.player && (Math.abs(nx) > 0.2 || Math.abs(ny) > 0.2)) {
-          input.worldMouseX = game.player.x + nx * 240;
-          input.worldMouseY = game.player.y + ny * 240;
+        input.left = nx < -0.22;
+        input.right = nx > 0.22;
+        input.up = ny < -0.22;
+        input.down = ny > 0.22;
+        if (Math.hypot(nx, ny) > 0.24) {
+          var len = Math.hypot(nx, ny) || 1;
+          touchState.lastDirX = nx / len;
+          touchState.lastDirY = ny / len;
         }
       };
-      stickZone.addEventListener('touchstart', function (e) {
+      stickZone.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
+        enableTouchUI();
         if (G.SFX) G.SFX.unlock();
-        if (stickId === null && e.changedTouches && e.changedTouches[0]) {
+        if (touchState.stickId === null) {
           e.preventDefault();
-          stickId = e.changedTouches[0].identifier;
-          updateStick(e.changedTouches[0]);
-        }
-      }, { passive: false });
-      stickZone.addEventListener('touchmove', function (e) {
-        if (stickId === null) return;
-        for (var i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === stickId) {
-            e.preventDefault();
-            updateStick(e.changedTouches[i]);
-            break;
+          touchState.stickId = e.pointerId;
+          if (stickZone.setPointerCapture) {
+            try { stickZone.setPointerCapture(e.pointerId); } catch (_ce) {}
           }
+          stickZone.classList.add('is-active');
+          updateStick(e.clientX, e.clientY);
         }
-      }, { passive: false });
+      });
+      stickZone.addEventListener('pointermove', function (e) {
+        if (touchState.stickId === null || e.pointerId !== touchState.stickId) return;
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+      });
       var endStick = function (e) {
-        for (var i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === stickId) {
-            stickId = null;
-            knob.style.transform = 'translate(0px, 0px)';
-            input.left = input.right = input.up = input.down = false;
-            break;
+        if (touchState.stickId === null || (e && e.pointerId !== touchState.stickId)) return;
+        touchState.stickId = null;
+        stickZone.classList.remove('is-active');
+        knob.style.transform = 'translate(0px, 0px)';
+        input.left = input.right = input.up = input.down = false;
+      };
+      stickZone.addEventListener('pointerup', endStick);
+      stickZone.addEventListener('pointercancel', endStick);
+    }
+
+    // 画布空白处点触/拖动：支持手动指哪打哪（炸油桶/点狙击手），松手切回自动锁敌
+    if (canvas) {
+      canvas.addEventListener('pointerdown', function (e) {
+        if (G.state !== 'PLAYING' || !e || e.pointerType !== 'touch') return;
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        if (touchState.aimTouchId === null) {
+          e.preventDefault();
+          touchState.aimTouchId = e.pointerId;
+          touchState.aimClientX = e.clientX;
+          touchState.aimClientY = e.clientY;
+          syncTouchAutoAim();
+        }
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (touchState.aimTouchId === null || !e || e.pointerId !== touchState.aimTouchId) return;
+        e.preventDefault();
+        touchState.aimClientX = e.clientX;
+        touchState.aimClientY = e.clientY;
+        syncTouchAutoAim();
+      });
+      var endCanvasAim = function (e) {
+        if (touchState.aimTouchId === null || (e && e.pointerId !== touchState.aimTouchId)) return;
+        touchState.aimTouchId = null;
+      };
+      canvas.addEventListener('pointerup', endCanvasAim);
+      canvas.addEventListener('pointercancel', endCanvasAim);
+    }
+
+    if (fireBtn) {
+      var firePtrId = null;
+      fireBtn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
+        e.preventDefault();
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        firePtrId = e.pointerId;
+        if (fireBtn.setPointerCapture) {
+          try { fireBtn.setPointerCapture(e.pointerId); } catch (_ce) {}
+        }
+        syncTouchAutoAim();
+        input.isFiring = true;
+        fireBtn.classList.add('is-pressed');
+        if (G.TimeFlow && G.TimeFlow.firePulse) G.TimeFlow.firePulse(0.18);
+      });
+      var stopFire = function (e) {
+        if (firePtrId !== null && e && e.pointerId !== firePtrId) return;
+        firePtrId = null;
+        input.isFiring = false;
+        fireBtn.classList.remove('is-pressed');
+      };
+      fireBtn.addEventListener('pointerup', stopFire);
+      fireBtn.addEventListener('pointercancel', stopFire);
+    }
+
+    if (jumpBtn) {
+      var jumpPtrId = null;
+      jumpBtn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
+        e.preventDefault();
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        jumpPtrId = e.pointerId;
+        if (jumpBtn.setPointerCapture) {
+          try { jumpBtn.setPointerCapture(e.pointerId); } catch (_ce) {}
+        }
+        input.jumpHeld = true;
+        jumpBtn.classList.add('is-pressed');
+        if (G.state === 'PLAYING' && game.player) {
+          var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+          var curDim = (G.DimWar && G.DimWar.getDim) ? G.DimWar.getDim() : '3D';
+          if (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) {
+            G.DimCinema.trigger2DAction(game.player, input.down);
+          } else if (curDim === '3D' && G.DimWar && G.DimWar.tryJump) {
+            G.DimWar.tryJump();
+          } else if (curDim === '1D' && G.DimWar && G.DimWar.tryBullfightGraze) {
+            G.DimWar.tryBullfightGraze(mx, my);
+          } else {
+            game.player.tryDash(mx, my);
           }
         }
-      };
-      stickZone.addEventListener('touchend', endStick);
-      stickZone.addEventListener('touchcancel', endStick);
-    }
-    if (fireBtn) {
-      fireBtn.addEventListener('touchstart', function (e) {
-        e.preventDefault();
-        if (G.SFX) G.SFX.unlock();
-        input.isFiring = true;
-        if (G.TimeFlow && G.TimeFlow.firePulse) G.TimeFlow.firePulse(0.18);
-      }, { passive: false });
-      var stopFire = function () { input.isFiring = false; };
-      fireBtn.addEventListener('touchend', stopFire);
-      fireBtn.addEventListener('touchcancel', stopFire);
-    }
-    if (dashBtn) {
-      dashBtn.addEventListener('touchstart', function (e) {
-        e.preventDefault();
-        input.jumpHeld = true;
-        if (G.state === 'PLAYING' && game.player) {
-          var in2 = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
-          if (in2) G.DimCinema.trigger2DAction(game.player, false);
-          else if (game.player.heroId === 'sentry' && G.DimWar && G.DimWar.tryJump) G.DimWar.tryJump();
-          else game.player.tryDash((input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0));
-        }
-      }, { passive: false });
-      var stopJump = function () {
+      });
+      var stopJump = function (e) {
+        if (jumpPtrId !== null && e && e.pointerId !== jumpPtrId) return;
+        jumpPtrId = null;
         input.jumpHeld = false;
+        jumpBtn.classList.remove('is-pressed');
         if (G.DimCinema && G.DimCinema.onJumpRelease && game.player) G.DimCinema.onJumpRelease(game.player);
       };
-      dashBtn.addEventListener('touchend', stopJump);
-      dashBtn.addEventListener('touchcancel', stopJump);
+      jumpBtn.addEventListener('pointerup', stopJump);
+      jumpBtn.addEventListener('pointercancel', stopJump);
     }
+
+    if (dashBtn) {
+      dashBtn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
+        e.preventDefault();
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        dashBtn.classList.add('is-pressed');
+        if (G.state === 'PLAYING' && game.player) {
+          var dmx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          var dmy = (G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode()) ? 0 : ((input.down ? 1 : 0) - (input.up ? 1 : 0));
+          game.player.tryDash(dmx, dmy);
+        }
+      });
+      var stopDash = function () { dashBtn.classList.remove('is-pressed'); };
+      dashBtn.addEventListener('pointerup', stopDash);
+      dashBtn.addEventListener('pointercancel', stopDash);
+    }
+
     if (dim2Btn) {
-      dim2Btn.addEventListener('touchstart', function (e) {
+      dim2Btn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
         e.preventDefault();
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
         if (G.state === 'PLAYING' && G.DimWar && G.DimWar.toggle3D2D) G.DimWar.toggle3D2D();
-      }, { passive: false });
+      });
     }
+
     if (dim1Btn) {
-      dim1Btn.addEventListener('touchstart', function (e) {
+      dim1Btn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
         e.preventDefault();
-        if (G.state === 'PLAYING' && G.DimWar && G.DimWar.switchDim) G.DimWar.switchDim('1D');
-      }, { passive: false });
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        if (G.state === 'PLAYING' && G.DimWar) {
+          if (G.DimWar.isIn1D && G.DimWar.isIn1D() && G.DimWar.switchDim) G.DimWar.switchDim('3D');
+          else if (G.DimWar.switchDim) G.DimWar.switchDim('1D');
+        }
+      });
+    }
+
+    if (stimBtn) {
+      stimBtn.addEventListener('pointerdown', function (e) {
+        if (!isPadPointer(e)) return;
+        e.preventDefault();
+        enableTouchUI();
+        if (G.SFX) G.SFX.unlock();
+        if (G.state === 'PLAYING' && G.M15 && G.M15.useBeltSlot) G.M15.useBeltSlot(0);
+      });
     }
   }
   initMobileTouchControls();

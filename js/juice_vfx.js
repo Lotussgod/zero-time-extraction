@@ -705,10 +705,11 @@
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // 4. 底部居中极简黑金斜切水印「// TIME FROZEN //」
+        // 4. 底部居中极简黑金斜切水印「// TIME FROZEN //」（竖屏触屏上移避让拇指键区）
         var stampW = 186;
         var stampX = Math.round(viewW * 0.5 - stampW * 0.5);
-        var stampY = viewH - 26;
+        var isNarrowTouch = (viewW <= 680 && typeof document !== 'undefined' && document.body && document.body.classList.contains('is-touch-device'));
+        var stampY = isNarrowTouch ? (viewH - 152) : (viewH - 26);
         ctx.globalAlpha = 0.88 * fStrength;
         ctx.fillStyle = '#070a12';
         ctx.beginPath();
