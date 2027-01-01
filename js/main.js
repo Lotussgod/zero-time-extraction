@@ -1590,6 +1590,15 @@
     return true;
   }
 
+  function setMobBtnLabel(id, text) {
+    var btn = document.getElementById(id);
+    if (!btn) return null;
+    var sp = btn.querySelector('.mob-btn-txt');
+    if (sp) sp.textContent = text;
+    else btn.textContent = text;
+    return btn;
+  }
+
   function syncMobileTouchHUD(rdt) {
     if (!touchState.enabled) return;
     touchState.uiSyncAccum += rdt;
@@ -1600,35 +1609,32 @@
     var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
     var in1D = (dim === '1D');
 
-    var jumpBtn = document.getElementById('mob-btn-jump');
+    var jumpTxt = in1D ? '擦弹' : ((p && p.heroId === 'sentry') ? '跃/飞' : '跳跃');
+    var jumpBtn = setMobBtnLabel('mob-btn-jump', jumpTxt);
     if (jumpBtn) {
-      if (in1D) jumpBtn.textContent = '擦弹';
-      else if (p && p.heroId === 'sentry') jumpBtn.textContent = '跃/飞';
-      else if (in2D) jumpBtn.textContent = '跳跃';
-      else jumpBtn.textContent = '跳跃';
       jumpBtn.classList.toggle('is-active-hold', !!input.jumpHeld);
+      var jSub = jumpBtn.querySelector('.mob-btn-sub');
+      if (jSub) jSub.textContent = in1D ? '躲弹' : ((p && p.heroId === 'sentry') ? '按住飞' : (in2D ? '二段/落' : '跃起'));
     }
 
     var dashBtn = document.getElementById('mob-btn-dash');
     if (dashBtn && p) {
       var cdOn = (p.dashCooldown && p.dashCooldown > 0.06);
       dashBtn.classList.toggle('is-cooling', !!cdOn);
-      dashBtn.textContent = cdOn ? ('闪 ' + p.dashCooldown.toFixed(1)) : '闪避';
+      setMobBtnLabel('mob-btn-dash', cdOn ? p.dashCooldown.toFixed(1) + 's' : '闪避');
     }
 
-    var dim2Btn = document.getElementById('mob-btn-dim2d');
+    var dim2Btn = setMobBtnLabel('mob-btn-dim2d', in2D ? '回3D' : '切2D');
     if (dim2Btn) {
       dim2Btn.classList.toggle('is-in-2d', in2D);
-      dim2Btn.textContent = in2D ? '回3D' : '切2D';
     }
 
-    var dim1Btn = document.getElementById('mob-btn-dim1d');
+    var dim1Btn = setMobBtnLabel('mob-btn-dim1d', in1D ? '退1D' : '1D斗牛');
     var src1d = document.getElementById('dim-key-1d');
     if (dim1Btn) {
       var locked1d = src1d ? src1d.classList.contains('is-locked') : false;
       dim1Btn.classList.toggle('is-locked', locked1d && !in1D);
       dim1Btn.classList.toggle('is-in-1d', in1D);
-      dim1Btn.textContent = in1D ? '退1D' : '1D斗牛';
     }
 
     var stimBtn = document.getElementById('mob-btn-stim');
@@ -1638,7 +1644,7 @@
       var txt = srcStim ? (srcStim.textContent || '') : '';
       var m = txt.match(/×(\d+)/);
       var cnt = m ? parseInt(m[1], 10) : (filled ? 1 : 0);
-      stimBtn.textContent = '针×' + cnt;
+      setMobBtnLabel('mob-btn-stim', '针×' + cnt);
       stimBtn.classList.toggle('is-empty', !filled || cnt <= 0);
       var lowHp = !!(p && p.maxHp > 0 && (p.hp / p.maxHp) <= 0.55 && cnt > 0);
       stimBtn.classList.toggle('is-urgent', lowHp);
@@ -2104,38 +2110,58 @@
     requestAnimationFrame(loop);
   }
 
-  // 移动端虚拟摇杆、自动锁敌与动作按钮（手机/平板自动激活，支持 ?touch=1 预览，PC 键鼠零干扰）
+  // 手机与电脑严格分流：PC 端永远隐藏触屏按键；手机/平板启用横屏提示 + 王者荣耀扇形布局（支持 ?touch=1 预览）
   function initMobileTouchControls() {
     var forcePreview = false;
     try {
       forcePreview = /[?&]touch=1\b/i.test(window.location.search || '');
     } catch (_e) {}
-    var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    var hasTouch = ('ontouchstart' in window) || ((navigator && navigator.maxTouchPoints) > 0);
+    var ua = (navigator && navigator.userAgent) ? navigator.userAgent : '';
+    var isMobileUA = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|IEMobile/i.test(ua);
+    var isTouchOnly = !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (hover: none)').matches);
+    var isMobileEnv = forcePreview || isMobileUA || isTouchOnly;
+
     var mobPad = document.getElementById('mobile-touch-controls');
+    var portraitGate = document.getElementById('mobile-portrait-gate');
+    var dismissBtn = document.getElementById('mob-portrait-dismiss');
+
+    if (!isMobileEnv) {
+      document.body.classList.add('is-desktop-ui');
+      document.body.classList.remove('is-mobile-ui');
+      document.body.classList.remove('is-touch-device');
+      if (mobPad) mobPad.classList.add('hidden');
+      if (portraitGate) portraitGate.classList.add('hidden');
+      return;
+    }
+
+    touchState.enabled = true;
+    touchState.usedTouch = true;
+    document.body.classList.remove('is-desktop-ui');
+    document.body.classList.add('is-mobile-ui');
+    document.body.classList.add('is-touch-device');
+    if (mobPad) mobPad.classList.toggle('hidden', G.state !== 'PLAYING');
+
+    function syncPortraitGate() {
+      if (!portraitGate) return;
+      var isPortrait = window.innerHeight > window.innerWidth * 1.05;
+      var dismissed = document.body.classList.contains('portrait-gate-dismissed');
+      portraitGate.classList.toggle('hidden', !isPortrait || dismissed);
+    }
+    syncPortraitGate();
+    window.addEventListener('resize', syncPortraitGate);
+    window.addEventListener('orientationchange', syncPortraitGate);
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', function () {
+        document.body.classList.add('portrait-gate-dismissed');
+        syncPortraitGate();
+      });
+    }
 
     function enableTouchUI() {
-      if (!touchState.enabled) {
-        touchState.enabled = true;
-        document.body.classList.add('is-touch-device');
-      }
+      touchState.enabled = true;
       touchState.usedTouch = true;
       if (mobPad) mobPad.classList.toggle('hidden', G.state !== 'PLAYING');
     }
-
-    if (forcePreview || coarse || (hasTouch && window.innerWidth <= 960)) {
-      enableTouchUI();
-    }
-
-    window.addEventListener('touchstart', function () {
-      enableTouchUI();
-    }, { passive: true });
-
-    window.addEventListener('pointermove', function (e) {
-      if (!forcePreview && e && e.pointerType === 'mouse' && window.innerWidth > 960) {
-        touchState.usedTouch = false;
-      }
-    }, { passive: true });
 
     var stickZone = document.getElementById('mobile-stick-zone');
     var knob = document.getElementById('mobile-stick-knob');
