@@ -8843,24 +8843,25 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 .mobile-stick-zone {
   position: fixed;
-  left: calc(18px + env(safe-area-inset-left, 0px));
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  width: 146px;
-  height: 146px;
+  left: calc(28px + env(safe-area-inset-left, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 168px;
+  height: 168px;
   pointer-events: auto;
   touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: left bottom;
 }
 
 .mobile-stick-base {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 126px;
+  height: 126px;
   border-radius: 50%;
-  background: rgba(11, 15, 26, 0.52);
-  border: 2.5px solid rgba(245, 194, 66, 0.85);
+  background: rgba(11, 15, 26, 0.50);
+  border: 2.5px solid rgba(245, 194, 66, 0.86);
   box-shadow: 3px 3px 0 #070a12;
   display: flex;
   align-items: center;
@@ -8875,15 +8876,15 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 .mobile-stick-ring {
   position: absolute;
-  inset: 16px;
+  inset: 18px;
   border-radius: 50%;
   border: 1.5px dashed rgba(250, 246, 238, 0.28);
   pointer-events: none;
 }
 
 .mobile-stick-knob {
-  width: 46px;
-  height: 46px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: #f5c242;
   border: 2.5px solid #070a12;
@@ -8894,13 +8895,13 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
   background: #ff2a4b;
 }
 
-/* 王者荣耀式右手拇指扇形弧面键位 */
+/* 王者荣耀式右手拇指扇形弧面键位（大尺寸 + 适度内收居中，拇指自然落位） */
 .mobile-action-pad.hok-arc-pad {
   position: fixed;
-  right: calc(14px + env(safe-area-inset-right, 0px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  width: 244px;
-  height: 184px;
+  right: calc(36px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 268px;
+  height: 180px;
   pointer-events: none;
   touch-action: none;
   transform-origin: right bottom;
@@ -8949,10 +8950,10 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 右下角主普攻位：大圆形开火键（黄金拇指落点） */
 .hok-arc-pad .mob-btn.is-fire {
-  right: 8px;
-  bottom: 8px;
-  width: 82px;
-  height: 82px;
+  right: 4px;
+  bottom: 4px;
+  width: 88px;
+  height: 88px;
   background: #ff2a4b;
   color: #ffffff;
   border: 3px solid #f5c242;
@@ -8960,11 +8961,11 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 }
 
 .hok-arc-pad .mob-btn.is-fire .mob-btn-txt {
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .hok-arc-pad .mob-btn.is-fire .mob-btn-sub {
-  font-size: 9px;
+  font-size: 9.5px;
   color: #ffe8a3;
   opacity: 0.95;
 }
@@ -8981,10 +8982,10 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 内弧 1 技能位（开火左侧）：闪避冲刺 */
 .hok-arc-pad .mob-btn.is-dash {
-  right: 106px;
-  bottom: 8px;
-  width: 58px;
-  height: 58px;
+  right: 108px;
+  bottom: 4px;
+  width: 62px;
+  height: 62px;
   background: #14223a;
   color: #60e8ff;
   border-color: #38bdf8;
@@ -8998,10 +8999,10 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 内弧 2 技能位（开火左斜上）：跳跃 / 长按飞行 / 擦弹 */
 .hok-arc-pad .mob-btn.is-jump {
-  right: 86px;
-  bottom: 82px;
-  width: 58px;
-  height: 58px;
+  right: 88px;
+  bottom: 84px;
+  width: 62px;
+  height: 62px;
   background: #f5c242;
   color: #070a12;
   border-color: #070a12;
@@ -9014,10 +9015,10 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 内弧大招位（开火正上方）：3D ⇄ 2D 切维 */
 .hok-arc-pad .mob-btn.is-dim {
-  right: 12px;
-  bottom: 106px;
-  width: 58px;
-  height: 58px;
+  right: 6px;
+  bottom: 108px;
+  width: 62px;
+  height: 62px;
   background: #121c2e;
   color: #faf6ee;
   border-color: #f5c242;
@@ -9031,17 +9032,17 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 外侧召唤师恢复位（闪避左外侧）：应急针 */
 .hok-arc-pad .mob-btn.is-stim {
-  right: 178px;
-  bottom: 10px;
-  width: 48px;
-  height: 48px;
+  right: 184px;
+  bottom: 6px;
+  width: 52px;
+  height: 52px;
   background: #064e3b;
   color: #6ee7b7;
   border-color: #10b981;
 }
 
 .hok-arc-pad .mob-btn.is-stim .mob-btn-txt {
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .hok-arc-pad .mob-btn.is-stim.is-empty {
@@ -9059,10 +9060,10 @@ body.is-mobile-ui .mobile-touch-controls:not(.hidden) {
 
 /* 外侧上弧终极位（跳跃左上方）：1D 斗牛 */
 .hok-arc-pad .mob-btn.is-1d {
-  right: 158px;
+  right: 164px;
   bottom: 72px;
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   background: #230c18;
   border-color: #ff2a4b;
   color: #ff8fa3;
@@ -9498,25 +9499,25 @@ body.is-touch-device #ftue-banner {
     gap: 6px;
   }
   .mobile-stick-zone {
-    width: 122px;
-    height: 122px;
-    left: calc(10px + env(safe-area-inset-left, 0px));
-    bottom: 6px;
-    transform: scale(0.84);
+    width: 158px;
+    height: 158px;
+    left: calc(26px + env(safe-area-inset-left, 0px));
+    bottom: 10px;
+    transform: scale(0.95);
     transform-origin: left bottom;
   }
   .mobile-stick-base {
-    width: 96px;
-    height: 96px;
+    width: 122px;
+    height: 122px;
   }
   .mobile-stick-knob {
-    width: 40px;
-    height: 40px;
+    width: 52px;
+    height: 52px;
   }
   .mobile-action-pad.hok-arc-pad {
-    right: calc(10px + env(safe-area-inset-right, 0px));
-    bottom: 4px;
-    transform: scale(0.80);
+    right: calc(34px + env(safe-area-inset-right, 0px));
+    bottom: 10px;
+    transform: scale(0.92);
   }
   .hok-arc-pad .mob-btn {
     opacity: 0.88;
@@ -9530,10 +9531,14 @@ body.is-touch-device #ftue-banner {
 
 @media (max-height: 360px) {
   .mobile-stick-zone {
-    transform: scale(0.76);
+    left: calc(24px + env(safe-area-inset-left, 0px));
+    bottom: 8px;
+    transform: scale(0.88);
   }
   .mobile-action-pad.hok-arc-pad {
-    transform: scale(0.72);
+    right: calc(30px + env(safe-area-inset-right, 0px));
+    bottom: 8px;
+    transform: scale(0.85);
   }
 }
 
