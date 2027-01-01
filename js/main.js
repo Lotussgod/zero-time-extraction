@@ -246,7 +246,7 @@
       this.afterimages = [];
       this.camera.x = this.player.x;
       this.camera.y = this.player.y;
-      this.camera.zoom = 1;
+      this.camera.zoom = getViewportBaseZoom();
       this.camera.shake = 0;
       this.camera.shakeTime = 0;
       this.camera.shakeMag = 0;
@@ -307,7 +307,7 @@
       this.afterimages = [];
       this.camera.x = this.player.x;
       this.camera.y = this.player.y;
-      this.camera.zoom = 1;
+      this.camera.zoom = getViewportBaseZoom();
       this.camera.shake = 0;
       this.camera.shakeTime = 0;
       this.camera.shakeMag = 0;
@@ -1651,6 +1651,15 @@
     }
   }
 
+  function getViewportBaseZoom() {
+    var isMob = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('is-mobile-ui'));
+    var vw = game.viewW || window.innerWidth || 1280;
+    var vh = game.viewH || window.innerHeight || 720;
+    if (!isMob && vw >= 1000 && vh >= 580) return 1.0;
+    var z = Math.min(vw / 1180, vh / 640);
+    return G.Util.clamp(z, 0.50, 1.0);
+  }
+
   function update(dt, rawDt) {
     var rdt = (rawDt != null && rawDt > 0) ? rawDt : dt;
     if (!syncTouchAutoAim()) {
@@ -1781,10 +1790,11 @@
     } else {
       cam.y += (game.player.y + lookY - cam.y) * followFactor;
     }
-    var tgtZoom = ((G.DimWar && G.DimWar.getTargetZoom) ? G.DimWar.getTargetZoom() : 1.0)
+    var baseViewZoom = getViewportBaseZoom();
+    var tgtZoom = (((G.DimWar && G.DimWar.getTargetZoom) ? G.DimWar.getTargetZoom() : 1.0)
       + ((G.DimCinema && G.DimCinema.getZoomOvershoot) ? G.DimCinema.getZoomOvershoot() : 0)
-      + camZoomPunch;
-    cam.zoom = (cam.zoom > 0.1 ? cam.zoom : 1.0) + (tgtZoom - (cam.zoom > 0.1 ? cam.zoom : 1.0)) * (1 - Math.exp(-7 * rdt));
+      + camZoomPunch) * baseViewZoom;
+    cam.zoom = (cam.zoom > 0.1 ? cam.zoom : baseViewZoom) + (tgtZoom - (cam.zoom > 0.1 ? cam.zoom : baseViewZoom)) * (1 - Math.exp(-7 * rdt));
     if (G.state === 'PLAYING') {
       cam.shake = Math.max(0, cam.shake - G.CFG.feel.shakeDecay * rdt);
       if (cam.shakeTime > 0) cam.shakeTime = Math.max(0, cam.shakeTime - rdt);
@@ -1799,8 +1809,9 @@
 
   function drawArena(ctx) {
     var w = G.CFG.world;
-    var halfW = game.viewW * 0.5;
-    var halfH = game.viewH * 0.5;
+    var cz = (game.camera && game.camera.zoom > 0.1) ? game.camera.zoom : 1.0;
+    var halfW = (game.viewW * 0.5) / cz;
+    var halfH = (game.viewH * 0.5) / cz;
     var left = Math.max(0, Math.floor((game.camera.x - halfW) / w.gridSize) * w.gridSize);
     var right = Math.min(w.width, Math.ceil((game.camera.x + halfW) / w.gridSize) * w.gridSize);
     var top = Math.max(0, Math.floor((game.camera.y - halfH) / w.gridSize) * w.gridSize);

@@ -779,11 +779,17 @@
 
   function drawRadar(ctx) {
     var game = G.game, p = game.player, vw = game.viewW, vh = game.viewH;
-    var size = (vh < 700 || vw < 900) ? 112 : 144;
-    var edgePad = (vw <= 1180 || vh <= 760) ? 10 : 16;
+    var isMobCompact = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('is-mobile-ui') && vh <= 460);
+    var size = isMobCompact ? 76 : ((vh < 700 || vw < 900) ? 112 : 144);
+    var edgePad = isMobCompact ? 8 : ((vw <= 1180 || vh <= 760) ? 10 : 16);
     if (!hudRightEl) hudRightEl = document.querySelector('.hud-right');
-    var topY = 76;
-    if (hudRightEl) { var rect = hudRightEl.getBoundingClientRect(); if (rect && rect.bottom > 0) topY = Math.round(U.clamp(rect.bottom, 58, 92)) + 8; }
+    var topY = isMobCompact ? 48 : 76;
+    if (hudRightEl) {
+      var rect = hudRightEl.getBoundingClientRect();
+      if (rect && rect.bottom > 0) {
+        topY = Math.round(U.clamp(rect.bottom, isMobCompact ? 34 : 58, isMobCompact ? 62 : 92)) + (isMobCompact ? 5 : 8);
+      }
+    }
     var rx = vw - size - edgePad, ry = topY, pulse = 0.55 + Math.abs(Math.sin((game.elapsed || 0) * 5.0)) * 0.45, pad = 8, inner = size - pad * 2;
 
     ctx.save();

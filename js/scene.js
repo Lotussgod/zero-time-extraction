@@ -2144,8 +2144,9 @@
   Scene.drawArena = function (ctx, camera, viewW, viewH) {
     var w = G.CFG.world;
     if (Scene.drawMirrorDimension3D) Scene.drawMirrorDimension3D(ctx, camera, viewW, viewH);
-    var halfW = viewW * 0.5;
-    var halfH = viewH * 0.5;
+    var cz = (camera && camera.zoom > 0.1) ? camera.zoom : 1.0;
+    var halfW = (viewW * 0.5) / cz + 60;
+    var halfH = (viewH * 0.5) / cz + 60;
     var cxMin = clamp(Math.floor((camera.x - halfW) / CHUNK_SIZE), 0, GRID_COLS - 1);
     var cxMax = clamp(Math.floor((camera.x + halfW) / CHUNK_SIZE), 0, GRID_COLS - 1);
     var cyMin = clamp(Math.floor((camera.y - halfH) / CHUNK_SIZE), 0, GRID_ROWS - 1);

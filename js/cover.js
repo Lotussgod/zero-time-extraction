@@ -746,8 +746,9 @@
 
   function drawGround(ctx) {
     var cam = G.game && G.game.camera;
-    var halfW = ((G.game && G.game.viewW) || 1280) * 0.5 + 80;
-    var halfH = ((G.game && G.game.viewH) || 720) * 0.5 + 80;
+    var cz = (cam && cam.zoom > 0.1) ? cam.zoom : 1.0;
+    var halfW = (((G.game && G.game.viewW) || 1280) * 0.5) / cz + 80;
+    var halfH = (((G.game && G.game.viewH) || 720) * 0.5) / cz + 80;
     var in1D = !!(G.DimWar && G.DimWar.getDim && G.DimWar.getDim() === '1D');
     var in2D = !!(G.DimCinema && G.DimCinema.isIn2DMode && G.DimCinema.isIn2DMode());
 
@@ -885,8 +886,9 @@
   function drawEntities(ctx) {
     var t = (G.game && G.game.elapsed) || 0;
     var cam = G.game && G.game.camera;
-    var halfW = ((G.game && G.game.viewW) || 1280) * 0.5 + 80;
-    var halfH = ((G.game && G.game.viewH) || 720) * 0.5 + 80;
+    var cz = (cam && cam.zoom > 0.1) ? cam.zoom : 1.0;
+    var halfW = (((G.game && G.game.viewW) || 1280) * 0.5) / cz + 80;
+    var halfH = (((G.game && G.game.viewH) || 720) * 0.5) / cz + 80;
     var cinePitch = (G.DimCinema && G.DimCinema.st) ? G.DimCinema.st.pitch : 1.0;
     if (cinePitch < 0.12) return;
     ctx.save();
